@@ -1,0 +1,303 @@
+<title>Slope セキュリティ地図</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Zen+Kaku+Gothic+New:wght@700;900&family=M+PLUS+1+Code:wght@400&display=swap">
+<style>
+/* Layout: 読みもの1段組（最大 760px）。上から「ひとことで」→「全体の図」→「言葉」→章ごとのカード */
+:root{
+  --bg:#f5f6f2; --paper:#ffffff; --ink:#1c2320; --sub:#5a6560; --faint:#8b958f; --line:#dde2dc;
+  --accent:#1f6b52; --accent-soft:#e2efe8;
+  --warn:#8a5200; --warn-soft:#fbeed6; --bad:#a3302a; --bad-soft:#f9e2df;
+  --f-display:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;
+  --f-body:"BIZ UDPGothic","Hiragino Sans","Yu Gothic",sans-serif;
+  --f-code:"M PLUS 1 Code",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#131816; --paper:#1b211e; --ink:#e6ebe8; --sub:#a3aea8; --faint:#76817b; --line:#2e3733;
+  --accent:#72c9a7; --accent-soft:#1d3128;
+  --warn:#eab461; --warn-soft:#342816; --bad:#f28e86; --bad-soft:#3b2120; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#131816; --paper:#1b211e; --ink:#e6ebe8; --sub:#a3aea8; --faint:#76817b; --line:#2e3733;
+  --accent:#72c9a7; --accent-soft:#1d3128;
+  --warn:#eab461; --warn-soft:#342816; --bad:#f28e86; --bad-soft:#3b2120; color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.9;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 80px}
+.wrap{max-width:760px;margin:0 auto;display:grid;gap:56px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0}
+p{margin:0}
+
+/* 表紙 */
+.cover{display:grid;gap:14px}
+.cover .meta{font-size:13px;color:var(--faint)}
+.cover h1{font-weight:900;font-size:clamp(30px,6vw,44px);line-height:1.3}
+.cover .lede{color:var(--sub)}
+
+/* ひとことで */
+.summary{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:24px 24px 20px;display:grid;gap:14px}
+.summary h2{font-size:20px}
+.summary ul{margin:0;padding:0;list-style:none;display:grid;gap:12px}
+.summary li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:start}
+.mark{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;font-size:13px;font-weight:700;margin-top:4px}
+.m-ok{background:var(--accent-soft);color:var(--accent)}
+.m-wait{background:var(--warn-soft);color:var(--warn)}
+.m-bad{background:var(--bad-soft);color:var(--bad)}
+
+/* 全体の図 */
+.flow{display:grid;gap:14px}
+.flow h2{font-size:20px}
+.flow .note{font-size:15px;color:var(--sub)}
+.arch{margin:0;display:grid;gap:6px}
+.arch img{display:block;width:100%;height:auto;max-width:100%;border-radius:10px;border:1px solid var(--line);background:#ffffff}
+.arch figcaption{font-size:13px;color:var(--faint)}
+.lanes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch}
+@media (max-width:560px){.lanes{grid-template-columns:minmax(0,1fr)}}
+.lane{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:6px;align-content:start;text-decoration:none;color:var(--ink);position:relative}
+.lane:hover,.lane:focus-visible{border-color:var(--accent);outline:none}
+.lane b{font-family:var(--f-display);font-size:17px}
+.lane span{font-size:14px;color:var(--sub);line-height:1.7}
+.lane .go{font-size:13px;color:var(--accent)}
+
+/* 言葉 */
+.words{display:grid;gap:12px}
+.words h2{font-size:20px}
+.words dl{margin:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 18px;font-size:15.5px}
+@media (max-width:520px){.words dl{grid-template-columns:minmax(0,1fr)}.words dd{margin-bottom:6px}}
+.words dt{font-weight:700}
+.words dd{margin:0;color:var(--sub)}
+
+/* 目次 */
+.toc{display:grid;gap:10px}
+.toc h2{font-size:20px}
+.toc ol{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px}
+.toc a{display:inline-block;padding:6px 14px;border-radius:999px;background:var(--paper);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:15px}
+.toc a:hover,.toc a:focus-visible{border-color:var(--accent);color:var(--accent);outline:none}
+.toc a.t-wait{border-color:var(--warn);color:var(--warn)}
+.toc a.t-bad{border-color:var(--bad);color:var(--bad)}
+
+/* 章 */
+section.ch{display:grid;gap:18px;scroll-margin-top:24px}
+.ch-head{display:grid;gap:6px;border-top:3px solid var(--ink);padding-top:16px}
+.ch-head .where{font-size:13px;color:var(--faint)}
+.ch-head h2{font-size:26px;font-weight:900}
+.ch-head p{color:var(--sub);font-size:16px}
+section.wait .ch-head{border-top-color:var(--warn)}
+section.bad .ch-head{border-top-color:var(--bad)}
+.items{display:grid;gap:12px}
+.item{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px 20px;display:grid;gap:8px}
+.item h3{font-size:18.5px;font-weight:700;line-height:1.5}
+.item .ln{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:10px}
+.item .ln .k{font-size:13px;font-weight:700;padding-top:4px;color:var(--sub)}
+.item .ln.why .k{color:var(--accent)}
+section.wait .item .ln.why .k{color:var(--warn)}
+section.bad .item .ln.why .k{color:var(--bad)}
+.item .at{font-family:var(--f-code);font-size:12.5px;color:var(--faint);word-break:break-all;line-height:1.6;padding-top:4px;border-top:1px dashed var(--line)}
+.item .id{font-family:var(--f-code);font-size:12px;color:var(--sub);background:var(--bg);border-radius:4px;padding:1px 7px;margin-left:8px;white-space:nowrap;vertical-align:2px;font-weight:400}
+.top-link{font-size:14px;color:var(--accent);text-decoration:none;justify-self:end}
+footer{font-size:14px;color:var(--faint);border-top:1px solid var(--line);padding-top:18px}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+
+<div class="wrap" id="top">
+
+<header class="cover">
+  <p class="meta">Slope ／ main ブランチ（9883d2b, PR #54 のあと）／ 2026年10月18日時点</p>
+  <h1>Slope のセキュリティは、どこに・どう組まれているか</h1>
+  <p class="lede">main に入っているコードと資料を読んで、守りの仕組みを1つずつ書き出しました。どの項目も「どうしたか」と「なぜか」を1文ずつで書いています。ファイルの場所は、各項目のいちばん下に小さく書いてあります。</p>
+</header>
+
+<section class="summary" aria-labelledby="sum">
+  <h2 id="sum">ひとことで言うと</h2>
+  <ul>
+    <li><span class="mark m-ok">✓</span><p><b>サーバの入口で、毎回「誰か」と「その子を扱ってよいか」を確かめています。</b>画面で隠すだけに頼らず、拒否はサーバがします。</p></li>
+    <li><span class="mark m-ok">✓</span><p><b>ログインの鍵（合言葉）と QR の番号は、推測できない乱数です。</b>DB にはそのまま保存せず、元に戻せない形（ハッシュ）にして保存しています。</p></li>
+    <li><span class="mark m-ok">✓</span><p><b>デモ用の固定の鍵は、本番では使えません。</b>自己点検で見つかったいちばん大きな穴（🔴1）は、すでに塞いであります。</p></li>
+    <li><span class="mark m-ok">✓</span><p><b>Android のアプリは自分たちの鍵で署名し、バックアップにも入れません。</b>自己点検の 🔴2・🔴3 への対応です。</p></li>
+    <li><span class="mark m-wait">!</span><p><b>端末に置く合言葉は、main ではまだ暗号化していません。</b>暗号化する修正は作業ブランチにあり、まだ main に入っていません。</p></li>
+    <li><span class="mark m-bad">✕</span><p><b>保護者画面を開くための PIN がなく、子どもが自分でログアウトして監視を止められます。</b>ほかの穴は最後の章にまとめました。</p></li>
+  </ul>
+</section>
+
+<section class="flow" aria-labelledby="flow">
+  <h2 id="flow">全体の図：どこに守りがあるか</h2>
+  <p class="note">Slope のしくみ全体です。左のアプリから、インターネットを通って、真ん中のサーバ（Vercel）と右の DB（Neon）につながります。図の下の箱を押すと、その場所の守りの章へ移ります。</p>
+  <figure class="arch">
+    <a href="architecture.webp" target="_blank" rel="noopener"><img src="architecture.webp" width="1536" height="1024" alt="Slope の構成図。保護者アプリと子どもアプリ（Android）が Google 認証サービスでログインし、インターネット（HTTPS）を通って Vercel 上の Hono API に Bearer トークン付きでリクエストを送る。API は認証、親子の連携管理、設定・計画の管理、利用記録の保存・取得などを持ち、暗号化された接続で Neon（PostgreSQL）のデータベースを読み書きする。下には開発・運用環境の PC から GitHub 経由で Vercel にデプロイする流れと、Production・Preview・Development の3つの環境がある。"></a>
+    <figcaption>図を押すと大きく開きます。</figcaption>
+  </figure>
+  <div class="lanes">
+    <a class="lane" href="#android"><b>① 利用者（Android アプリ）</b><span>子どもの端末の中の守り。合言葉の置き場所、Device Owner、許可の見張り</span><span class="go">→ Android の章</span></a>
+    <a class="lane" href="#login"><b>② Google 認証サービス</b><span>Google のログインが本物かをサーバで確かめる</span><span class="go">→ ログインの章</span></a>
+    <a class="lane" href="#app"><b>③ インターネット（HTTPS）</b><span>通信は1つの入口を通し、合言葉（Bearer）を付けて送る</span><span class="go">→ アプリの章</span></a>
+    <a class="lane" href="#gate"><b>④ Vercel（Hono API）</b><span>すべての通信が通る入口。誰か・その子を扱ってよいかを毎回確かめる</span><span class="go">→ 入口の章</span></a>
+    <a class="lane" href="#qr"><b>④ の中：親子の連携管理</b><span>QR の番号・10分の期限・10回までの制限</span><span class="go">→ QR の章</span></a>
+    <a class="lane" href="#db"><b>⑤ Neon（PostgreSQL）</b><span>合言葉はハッシュで保存。DB の決まりでも確かめ直す</span><span class="go">→ DB の章</span></a>
+    <a class="lane" href="#build"><b>⑥ 開発・運用環境（PC）</b><span>鍵を Git に入れない。配るアプリは自分たちの鍵で署名する</span><span class="go">→ 作る・配るの章</span></a>
+    <a class="lane" href="#mock"><b>⑦ 環境の種類</b><span>本番ではお試しモードを必ず切り、デモのデータは本番 DB に入れない</span><span class="go">→ デモの章</span></a>
+  </div>
+</section>
+
+<section class="words" aria-labelledby="words">
+  <h2 id="words">この資料で使う言葉</h2>
+  <dl>
+    <dt>合言葉</dt><dd>ログインしたあとにサーバが渡す「鍵」の文字列です（セッショントークン）。これを持っている人を本人として扱います。</dd>
+    <dt>ハッシュ</dt><dd>文字列を、元に戻せない別の文字列に変えたものです。同じかどうかの照合には使えますが、盗まれても元の合言葉には戻せません。</dd>
+    <dt>契約</dt><dd>アプリとサーバの間で「送ってよい形」を決めた表です（contracts/）。形が違うものは、受け取らずに断ります。</dd>
+    <dt>MOCK</dt><dd>開発とデモのための「お試しモード」です。固定の合言葉で入れるため、本番では必ず無効にします。</dd>
+    <dt>Device Owner</dt><dd>Android の端末を管理する特別な権限です。デモでは、Slope を消せないようにするために使います。</dd>
+    <dt>連携</dt><dd>保護者と子どもが QR でつながっている状態です。保護者が扱えるのは、連携している子どもだけです。</dd>
+    <dt>D-126 など</dt><dd>docs/decisions.md の決定の番号です。🔴1 などはセキュリティ自己点検の番号です。</dd>
+  </dl>
+</section>
+
+<nav class="toc" aria-labelledby="tocl">
+  <h2 id="tocl">章</h2>
+  <ol id="toc"></ol>
+</nav>
+
+<div id="chapters" style="display:grid;gap:64px"></div>
+
+<footer>調べた範囲：backend/、src/server/、server.ts、contracts/、src/app・lib・kids・components、modules/kit-native（Android）、plugins/、app.json、eas.json、docs/、README.md、tests/、package.json、.gitignore。6つのサブエージェントで手分けして読み、まとめました。コードは読んだだけで、何も変更していません。行番号は main の 9883d2b のものです。</footer>
+</div>
+
+<script>
+/* 各項目: [何を, どうした, なぜ, 場所, 番号] */
+const CH = [
+{ id:"gate", where:"サーバ", t:"サーバの入口", d:"すべての通信が通る場所です。ここでまとめて確かめるので、個々の処理で書き忘れても漏れません。", items:[
+ ["大きすぎるデータは読まずに断る","送られてきたデータが 8MB を超えたら、中身を読む前に断ります。","大量のデータを送りつけてサーバを止める攻撃を防ぐためです。","src/server/app.ts:18-32","D-75"],
+ ["ログインの確認を、いちばん先にする","合言葉を確かめてから、送られた内容の形を確かめます。","ログインしていない人に、どんな形なら通るかを教えないためです。","src/server/route.ts:50-59","D-3"],
+ ["その子を扱ってよいかを、毎回確かめる","子どもは自分のデータだけ、保護者は連携している子どものデータだけを扱えます。","よその家の子どものデータを見たり書き換えたりできないようにするためです。","src/server/route.ts:65-69 → src/server/auth.ts:212-227","D-4"],
+ ["API ごとに、使える人を決めておく","「誰でも」「ログインした人」「保護者だけ」「子どもだけ」の4種類を表で決めています。誰でも使えるのは、動作確認とログインの2つだけです。","子どもが保護者の操作をできないようにするためです。","contracts/api.ts:11, 76-188"],
+ ["返す内容も、決めた形だけにする","サーバが返すデータも契約の形に通し、決めていない項目は捨てます。","DB の余分な情報をうっかり外に出さないためです。","src/server/route.ts:79, 116"],
+ ["API の一覧は、契約の表からだけ作る","通信の道を手で書かず、契約の表から自動で作ります。","確認の付け忘れや、表にない隠れた道ができるのを防ぐためです。","src/server/app.ts:13-37"],
+]},
+{ id:"login", where:"サーバ", t:"ログインと合言葉", d:"Google でログインすると、サーバが合言葉を渡します。その合言葉の扱いです。", items:[
+ ["合言葉は、推測できない乱数にする","256bit の乱数で作ります。","当てずっぽうで当てられないようにするためです。","src/server/auth.ts:52","D-1"],
+ ["DB には、合言葉をハッシュにして保存する","合言葉そのものは保存せず、照合もハッシュでします。","DB が漏れても、合言葉としては使えないようにするためです。","src/server/auth/digest.ts / src/server/auth.ts:64, 93, 171","D-103"],
+ ["30日使わなければ、合言葉は切れる","最後に使ってから30日たつと無効になります。","盗まれたり放置されたりした合言葉が、ずっと使えないようにするためです。","src/server/auth.ts:34-37, 172-182","D-1"],
+ ["ログアウトしたら、サーバでも無効にする","ログアウトのとき、サーバの記録でもその合言葉を止めます。「ほかの端末もまとめて」止めることもできます。","前は端末で消すだけで、抜き取られた合言葉が30日使えてしまったためです。","src/server/auth.ts:186-199","D-90"],
+ ["Google のログインが本物かを確かめる","Google の公開鍵で署名を確かめ、発行元・宛先・期限もそろっているかを見ます。","偽物のログインや、ほかのアプリ向けのログインを通さないためです。","src/server/auth/google.ts:14-40","D-65"],
+ ["同時にログインしても、アカウントは1つ","初めてのログインが同時に2つ届いても、アカウントは1つしかできません。","アカウントが二重にできたり、取り違えたりするのを防ぐためです。","src/server/auth.ts:99-123"],
+]},
+{ id:"who", where:"サーバ・DB", t:"誰が何をできるか", d:"入口で確かめたうえで、DB を書き換える直前にもう一度確かめます（二重の守り）。", items:[
+ ["保護者か子どもかは、QR でつないだときに決まる","自分で「保護者です」と名乗ることはできません。","子どもが保護者になりすますのを防ぐためです。","docs/decisions.md Q1","Q1"],
+ ["保護者1人と子ども1人だけがつながる","QR を読んだときと確定するときの2回、確かめます。","2人が同時に「はい」を押しても、2人目とつながらないようにするためです。","src/server/auth.ts:321, 394, 429-440","Q2 / D-7"],
+ ["DB を書き換える直前にも、もう一度確かめる","保存の処理の中で、親子の連携をもう一度見ます。","入口の確認をすり抜けた場合にも守れるようにするためです。","backend/src/db/blank-periods.ts など7ファイル"],
+ ["子どもの記録は、ログインしている本人の分として保存する","送られてきた「誰の分か」の値は信じず、合言葉の本人の分として保存します。","ほかの子どものふりをした書き込みを防ぐためです。","src/server/services/child-apps.ts:56, 72 / device-status.ts:26"],
+ ["古い画面からの保存は断る","設定の版がずれていたら、保存せずに知らせます。","知らないうちに、ほかの人の変更を上書きして消すのを防ぐためです。","src/server/services/*.ts","Q6"],
+ ["連携を外したら、子どもの合言葉を全部止める","子どもの合言葉をすべて無効にし、出しかけの QR も取り消し、端末の状態も消します。","なくした子どもの端末を止め、次の保護者に前の様子を見せないためです。","src/server/auth.ts:508-537","D-101 / D-113"],
+]},
+{ id:"qr", where:"サーバ・アプリ", t:"QR でつなぐとき", d:"子どもの端末に出した QR を保護者が読んで、親子をつなぎます。", items:[
+ ["QR の番号は、推測できない乱数にする","16進数40桁（160bit）の乱数です。","番号を当てずっぽうで当てられないようにするためです。","src/server/auth.ts:53","D-5"],
+ ["QR には番号しか入れない","合言葉・名前・ID は入れません。","QR を写真に撮られても、個人情報が漏れないようにするためです。","contracts/schemas.ts:95-100","MVP_SPEC 4.1"],
+ ["QR は10分で切れて、1回しか使えない","10分たつか一度使われたら無効になります。出し直したら、前の QR も無効になります。","古い QR を使い回されないようにするためです。","src/server/auth.ts:38-39, 322-325, 395-400","Q10"],
+ ["10回まちがえたら、しばらく受け付けない","同じ人が10分に10回番号をまちがえたら、その間は断ります。","番号を片っ端から試す攻撃を防ぐためです。","src/server/auth.ts:40-42, 351-379","D-102"],
+ ["関係ない人には「ない」と答える","自分が関わっていない紐づけを聞かれたら、「見つからない」と答えます。","その紐づけがあるかどうかも、ほかの人に知られないようにするためです。","src/server/auth.ts:291-294","D-6"],
+ ["「やめる」を押したら QR を取り消す","子どもが戻るボタンを押すと、出していた QR をサーバで無効にします。","やめたあとに、保護者が読めてしまうのを防ぐためです。","src/app/pair/child.tsx:128-143 / src/server/auth.ts:462-479","D-55"],
+]},
+{ id:"input", where:"サーバ・契約", t:"送られてくる内容の確認", d:"「送ってよい形と大きさ」を契約で決め、外れたものはサーバでも DB でも止めます。", items:[
+ ["日付は、本当にある日だけ受け付ける","2月30日のような、ない日付は断ります。日時には時差の情報を必ず付けてもらいます。","おかしな日付が保存されて、記録が二度と更新されなくなった不具合への対策です。","contracts/schemas.ts:11-26","D-61"],
+ ["使用時間の記録は「190日前〜明日」の分だけ","範囲の外の日付が1つでも入っていたら、送られた分をまるごと断ります。","前は西暦1年〜9999年のどの日でも保存できたためです。","src/server/handlers/usageUpload.ts:1-29","🟠4 / D-127"],
+ ["使用時間の記録が、どんどん増えないようにする","子ども・日ごとに、いちばん新しい記録だけを残します。","送り直すだけで何千行も書き込めてしまった問題への対策です。","backend/src/db/usage-persistence.ts","🟠4 / D-127"],
+ ["件数と長さに上限を決める","たとえば、名前は120文字まで、アプリ一覧は1000件まで、記録は1回に7日分までです。","大量のデータで、サーバや DB を詰まらせないためです。","contracts/schemas.ts の各所"],
+ ["アイコンは、本物の小さな PNG だけ受け付ける","PNG の形かどうか、20KB 以下か、中身が送られた指紋と一致するかを確かめます。","保護者の端末がそのまま画像として表示するので、変なものを混ぜないためです。","src/server/services/child-apps.ts:35-48"],
+ ["制限するサイトは、そろえた書き方だけ受け付ける","小文字にして先頭の www を取り、IP アドレスや日本語のドメインは断ります。","同じサイトの二重登録や、端末との食い違いを防ぐためです。","contracts/web-sites.ts:29-67","D-111"],
+ ["似た名前のサイトですり抜けられないようにする","「youtube.com@evil.example」や「notyoutube.com」は、youtube.com として扱いません。","よく似たアドレスで、制限をすり抜けられないようにするためです。","contracts/web-sites.ts:71-103"],
+]},
+{ id:"err", where:"サーバ", t:"エラーのときに中身を見せない", d:"失敗したとき、サーバの中の様子を外に漏らさないための守りです。", items:[
+ ["エラーは決まった文だけを返す","想定外のエラーも、決まった短い文に置きかえて返します。","サーバの作りや、DB の命令文を知られないようにするためです。","src/server/errors.ts:21-42 / contracts/errors.ts"],
+ ["送られた値を、エラーの中で返さない","どこがおかしいかの場所と理由だけを返します。","送られた内容が、そのまま跳ね返って表示されないようにするためです。","src/server/errors.ts:53-61"],
+ ["合言葉をログに書かない","合言葉やログインの情報を、記録（ログ）に出す処理はありません。","ログから合言葉が漏れないようにするためです。","src/server/auth.ts / auth/google.ts"],
+ ["DB が止まったときは「使えません」だけを返す","状態だけを返し、詳しい理由は返しません。","障害の中身を外に出さないためです。","backend/src/server.ts:13-21"],
+]},
+{ id:"db", where:"データベース", t:"データベース", d:"記録をしまう場所です。アプリに不具合があっても、ありえないデータは DB が受け付けません。", items:[
+ ["DB への命令に、入力をそのまま混ぜない","すべての命令を、入力と命令を分けて送る書き方にしています。","入力に命令を仕込んで DB を操る攻撃（SQL インジェクション）を防ぐためです。","backend/src/db/*.ts"],
+ ["ありえない親子関係を DB が断る","自分自身との連携や、役割の合わない連携は DB の決まりで断ります。","アプリに不具合があっても、データが壊れないようにするためです。","backend/drizzle/0000_keen_beast.sql:19-30"],
+ ["本番で DB の場所が設定されていなければ、起動しない","本番の環境で DB の接続先がなければ、そこで止めます。","知らないうちに別の場所に保存され、データが消えても気づかない事故を防ぐためです。","src/server/db/index.ts:59-60"],
+ ["テストで本番の DB を消さない","テスト用の DB は、名前とつなぎ先が決まった形のときだけ使えます。","テストのつもりで、本物のデータを消す事故を防ぐためです。","backend/src/db/validate-test-database-url.ts"],
+]},
+{ id:"mock", where:"サーバ", t:"デモ（お試しモード）の守り", d:"デモ用の固定の合言葉は、公開しているコードの中に書いてあります。それを本番で使えないようにしています。", items:[
+ ["本番では、お試しモードを必ず切る","本番の環境では、設定が「オン」になっていても無効にします。","本番で、固定の合言葉が使えてしまわないようにするためです。","src/server/env.ts:9","D-97"],
+ ["お試しモード以外では、デモの人として入れない","お試しモードでないサーバでは、デモ用の人の合言葉を断ります。","お試しモードを切ったあとも、誰でもデモの人として入れた穴を塞ぐためです。","src/server/auth.ts:148-158, 174","🔴1 / D-126"],
+ ["デモのデータは、手元の DB にだけ入れる","本番の DB（Neon）には、デモのデータを自動では入れません。","本番の DB に、固定の合言葉が入ってしまった問題への対策です。","src/server/db/index.ts:6-10, 41-47","🔴1 / D-126"],
+ ["本番に見本を入れる道具は、合言葉を作らない","実際にログインした親子に見本の設定を入れるだけです。","本番に、誰でも知っている合言葉を作らないためです。","scripts/seed-demo.ts","D-99"],
+]},
+{ id:"app", where:"アプリの画面", t:"アプリの画面", d:"保護者と子どもが触る画面の側です。最後に断るのはサーバですが、画面でも迷わないようにしています。", items:[
+ ["通信は、1つの入口だけを通す","すべての通信を1つの関数に通し、そこで合言葉を付けます。","合言葉の付け忘れや、宛先の打ち間違いを防ぐためです。","src/lib/api.ts"],
+ ["本当に合言葉が切れたときだけ、ログアウトさせる","サーバから「合言葉が無効」と正しい形で返ってきたときだけ、ログアウト扱いにします。","関係ないエラーや、遅れて届いた古い返事で、ログイン中の人を追い出さないためです。","src/lib/api.ts:165-173","D-117"],
+ ["返事が来ないときは、時間で打ち切る","ふつうは20秒で打ち切ります。","通信が止まったまま、アプリが固まらないようにするためです。","src/lib/api.ts:87-98"],
+ ["保護者の画面と子どもの画面を分ける","役割が違う人がその画面に来たら、最初の画面へ戻します。","違う役割の画面を開けないようにするためです。","src/app/child/_layout.tsx:15 / src/app/parent/_layout.tsx:15"],
+ ["ログアウトしたら、端末のデータを消す","サーバで合言葉を止めてから、端末の設定・送信待ち・Android 側の保存を消します。","同じ端末で別の人が入ったとき、前の人のデータが混ざらないようにするためです。","src/lib/session.tsx:109-125 / src/lib/sign-out.ts","D-60"],
+ ["エラーの画面には、決まった文だけを出す","細かいエラーの中身は画面に出しません。","内部の情報を利用者に見せないためです。","src/lib/api.ts:138-164"],
+]},
+{ id:"android", where:"子どもの端末", t:"Android の中", d:"子どもの端末で動く部分（modules/kit-native）です。", items:[
+ ["合言葉は、Slope だけが読める場所に置く","Android の「このアプリ専用」の保存場所に置きます。","ほかのアプリから読まれないようにするためです。","modules/kit-native/…/engine/EngineStore.kt:81-82","D-113"],
+ ["Device Owner は、パソコンからしか外せない","外すための入口は、USB でつないだパソコンだけが持つ権限がないと使えません。","ほかのアプリに、管理の権限を外されないようにするためです。","AndroidManifest:86-93 / DeviceOwnerReleaseReceiver.kt"],
+ ["デモでは、Slope を消せないようにする","Device Owner のときだけ、アンインストールを止めます。再起動のあとも、かけ直します。","子どもが Slope を消して制限を外せないようにするためです。","…/admin/DeviceOwnerPolicy.kt:36-49","D-72"],
+ ["外から呼べる部品を最小にする","監視の部品は、ほかのアプリから呼べないように閉じています。","ほかのアプリに監視を止められたり、操られたりしないためです。","AndroidManifest:97-128"],
+ ["送り先を勝手に変えさせない","サーバに状態を送るとき、別の場所への転送には従いません。","合言葉を、知らない場所へ持っていかれないようにするためです。","…/engine/StatusReporter.kt:77-103"],
+ ["サイトの制限では、アドレス欄しか読まない","ブラウザ4つのアドレス欄だけを読みます。読んだ URL は送らず、残しもしません。","子どもの画面を読みすぎないためです。","res/xml/slope_web_guard.xml / WebGuardService.kt","D-111"],
+ ["許可を外されたら、保護者に知らせる","許可の状態と「生きているよ」の合図を15分ごとに送り、途絶えたら保護者の画面に出します。","許可を外して制限を逃れても、保護者が気づけるようにするためです。","…/engine/StatusReporter.kt:46-75","D-113"],
+ ["送る情報を絞る","端末の状態は許可のオン・オフと時刻だけ、アプリ一覧は名前とアイコンだけを送ります。","子どものプライバシーを守るためです。","contracts/schemas.ts:469-471, 551-573","D-110"],
+]},
+{ id:"build", where:"ビルド・Git", t:"アプリを作る・配るとき", d:"アプリの署名、バックアップ、秘密の情報を Git に入れないための守りです。", items:[
+ ["配るアプリは、自分たちの鍵で署名する","誰でも持っている開発用の鍵では署名させず、鍵が足りなければ作るのを止めます。","開発用の鍵だと、書き換えた偽の Slope で上書きされ、管理の権限まで奪われるためです。","plugins/with-release-signing.ts / docs/release-signing.md","🔴2"],
+ ["バックアップと機種変更の引き継ぎに入れない","Slope のデータを、Google のバックアップと端末間のコピーから外します。","合言葉が端末の外へ持ち出されないようにするためです。","app.json:12 / plugins/with-android-no-backup.ts","🔴3"],
+ ["鍵と設定ファイルを Git に入れない","鍵のファイルと .env を、Git の対象から外しています。","鍵や合言葉を、公開しているリポジトリに載せないためです。",".gitignore"],
+ ["型の確認を厳しくする","TypeScript の厳しい設定で、値がないときの扱い忘れを見つけます。","うっかりミスによる不具合を減らすためです。","tsconfig.json"],
+]},
+{ id:"test", where:"テスト", t:"テストで毎回確かめていること", d:"npm run check で毎回動きます。直した穴が、知らないうちに戻らないための見張りです。", items:[
+ ["合言葉なし・でたらめ・期限切れは断る","この3つを送って、すべて断られることを確かめます。","ログインしていない人を通さないためです。","tests/server/api.test.ts:141-174"],
+ ["子どもは、保護者だけの操作をすべて使えない","保護者だけの API を全部、子どもの合言葉で呼んで確かめます。","子どもが保護者の操作をできないことを保証するためです。","tests/verify/security.test.ts:76","AC-04"],
+ ["よその家の子どもには触れない","ほかの子どもの ID で、読む・書く・消すを試して確かめます。","他人のデータを扱えないことを保証するためです。","tests/verify/security.test.ts:91-129","AC-13"],
+ ["本番では、デモの合言葉で入れない","お試しモードの設定を切り替えながら、断られることを確かめます。","🔴1 の穴が戻らないようにするためです。","tests/verify/mock-session-guard.test.ts","🔴1"],
+ ["偽物の Google ログインを通さない","宛先違い・期限切れ・改ざん・別の鍵など、偽物を全部試します。","ログインの確認に抜けがないことを保証するためです。","tests/verify/google-token.test.ts"],
+ ["QR の番号を10回まちがえたら断る","10回まちがえたあと、正しい番号でも断られることを確かめます。","総当たりの対策が効いていることを保証するためです。","tests/verify/revoke-and-limit.test.ts:98-131"],
+]},
+{ id:"wait", cls:"wait", where:"作業ブランチ", t:"直したが、まだ main に入っていないもの", d:"feature/d9-usage-window-validation にだけある修正です。セキュリティテストで不合格だった項目への対応で、main に入るとここが埋まります。", items:[
+ ["端末に置く合言葉を、暗号化する","Android Keystore の鍵で、合言葉を暗号化してから置きます。","いまの main では暗号化しておらず、改造された端末では読まれるおそれがあるためです。","commit c4abb6d","PII-05 / AND-05 / IPA-13"],
+ ["DB が止まったときは「使えません」と返す","いまは「サーバの中のエラー」になる場面を、「一時的に使えません」に変えて、つなぎ直します。","障害のときに、正しく伝えて立ち直るためです。","commit d6c6232","AVL-04"],
+ ["見えない文字（NUL）を断る・ログに入力を出さない","NUL 文字の入った入力は、最初に断ります。エラーの記録にも入力を書きません。","おかしな文字でエラーを起こされるのを防ぎ、ログに個人情報を残さないためです。","commit d6c6232","F-3 / F-4"],
+ ["日付は2000〜2099年だけ受け付ける","契約の日付の年に範囲を付けます。","極端な日付で、記録の読み出しが終わらなくなったためです。","commit 79b4a91 / 82c22a3","IN-04 / IPA-12 / F-6"],
+ ["アプリの名前（パッケージ名）の形を確かめる","Android のパッケージ名の形に合うものだけを受け付けます。","いまは長さしか見ていないためです。","commit 82c22a3","IN-04"],
+ ["古い部品の脆弱性を直す","uuid と esbuild を、脆弱性が直った版にそろえます。","知られた弱点のある部品を使わないためです。","commit 46358b9","IPA-11"],
+]},
+{ id:"gaps", cls:"bad", where:"残り", t:"まだ守れていないこと", d:"コードの TODO と資料、読んで気づいたことから拾いました。上ほど影響が大きいと考えています。", items:[
+ ["保護者の画面を開くための PIN がない","役割で画面を分けているだけです。","保護者の端末を子どもが触れば、保護者の画面を開けます。","src/app/parent/_layout.tsx"],
+ ["子どもが自分でログアウトでき、監視が止まる","ログアウトに保護者の許可がいりません。","制限を外す抜け道になります（資料どうしの書き方も食い違っています）。","src/app/child/settings.tsx:37","Q20"],
+ ["本番の DB に、総当たり対策の表がまだないかもしれない","migration 0011 を Neon に入れる作業が残っています。","入れないと、本番では QR の「10回まで」が効きません。","docs/open-questions.md §4"],
+ ["回数の制限が、QR の番号にしかない","ログインなど、ほかの通信には回数の上限がありません。","大量の試しや呼び出しを止められません。","src/server/auth.ts"],
+ ["連携を外しても、子どもの記録が残る","設定・使用時間の記録・アプリ一覧を消していません。","別の保護者とつなぎ直すと、前の記録が見えてしまいます。","src/server/auth.ts:510-512（TODO）","D-101"],
+ ["合言葉に「最長でここまで」の期限がない","30日に1回使えば、ずっと使い続けられます。","盗まれた合言葉が、長く使われ続けるおそれがあります。","src/server/auth.ts:64"],
+ ["https で通信することを強制していない","設定がないと http で通信し、Android 側も http を許しています。","設定を間違えると、合言葉が暗号化されずに流れます。","src/lib/api.ts:28 / StatusReporter.kt:81"],
+ ["Device Owner でも、止められない操作がある","止めているのはアンインストールだけで、強制停止やデータ消去、初期化は止められません。","設定アプリから Slope を止められます（気づけるようにしているだけです）。","…/admin/DeviceOwnerPolicy.kt"],
+ ["使用時間の読み出しだけ、DB で確かめ直していない","入口の確認だけに頼っています。","ほかの読み出しにある二重の守りが、ここにはありません。","backend/src/db/usage-read.ts"],
+ ["「保護者1人と子ども1人」を DB の決まりにしていない","アプリの処理で守っているだけです。","処理に不具合があると、DB は止めてくれません。","backend/drizzle/0000_keen_beast.sql","Q2"],
+ ["ブラウザ向けの安全の設定（ヘッダ）がない","HSTS や CSP などの設定を付けていません。","いまはアプリから使うだけなので、影響は小さめです。","src/server/app.ts / vercel.json"],
+ ["使っていない強い権限が残っている","「全部のアプリを見る」権限（QUERY_ALL_PACKAGES）を宣言したままです。","外すかどうか、まだ決めていません。","AndroidManifest:10-12","D-110"],
+ ["アプリの中身を読みにくくする設定がない","難読化（ProGuard / R8）をしていません。","アプリを分解されると、作りを読まれやすくなります。","app.json / build.gradle"],
+ ["テストのない決まりがある","本番でお試しモードを切る（D-97）など3つは、テストで確かめていません。","知らないうちに壊れても気づけません。","docs/decisions.md D-97 / D-55 / D-105"],
+]},
+];
+
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const toc = document.getElementById("toc"), box = document.getElementById("chapters");
+CH.forEach(c => {
+  const s = document.createElement("section");
+  s.className = "ch" + (c.cls ? " " + c.cls : ""); s.id = c.id;
+  s.innerHTML = `<div class="ch-head"><p class="where">${esc(c.where)}・${c.items.length}項目</p><h2>${esc(c.t)}</h2><p>${esc(c.d)}</p></div>
+  <div class="items">${c.items.map(i => `<article class="item">
+    <h3>${esc(i[0])}${i[4] ? `<span class="id">${esc(i[4])}</span>` : ""}</h3>
+    <div class="ln"><span class="k">どうした</span><p>${esc(i[1])}</p></div>
+    <div class="ln why"><span class="k">${c.cls==="bad" ? "困ること" : "なぜ"}</span><p>${esc(i[2])}</p></div>
+    <p class="at">${esc(i[3])}</p></article>`).join("")}</div>
+  <a class="top-link" href="#top">↑ いちばん上へ</a>`;
+  box.appendChild(s);
+  const li = document.createElement("li");
+  li.innerHTML = `<a href="#${c.id}" class="${c.cls==="wait"?"t-wait":c.cls==="bad"?"t-bad":""}">${esc(c.t)}</a>`;
+  toc.appendChild(li);
+});
+</script>

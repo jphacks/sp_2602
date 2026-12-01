@@ -1,0 +1,901 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slope</title>
+<style>
+/*FONTS*/
+@font-face{font-family:Dela;src:url(fonts/DelaGothicOne-Regular.ttf)}
+@font-face{font-family:Klee;src:url(fonts/KleeOne-SemiBold.ttf)}
+@font-face{font-family:Lond;src:url(fonts/LondrinaSolid-Black.ttf)}
+@font-face{font-family:BIZ;src:url(fonts/BIZUDPGothic-Regular.ttf);font-weight:400}
+@font-face{font-family:BIZ;src:url(fonts/BIZUDPGothic-Bold.ttf);font-weight:700}
+/*/FONTS*/
+:root{
+  --board:#23362c; --chalk:#f3f0e6; --chalk-y:#f2d36b; --chalk-p:#f5a3a8;
+  --pink:#f7838b; --green:#1d6b4a; --wood:#eac27e; --ink:#171717; --red:#c3161c; --paper:#fffdf6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--board);transition:background .5s}
+body{cursor:default;-webkit-font-smoothing:antialiased}
+#stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform:translate(-50%,-50%) scale(var(--k,1));overflow:hidden}
+.layer,.slide{position:absolute;inset:0}
+.slide{visibility:hidden}
+.slide.on{visibility:visible}
+svg.g{position:absolute;left:0;top:0;width:1600px;height:900px;overflow:visible}
+.t{position:absolute;white-space:nowrap;line-height:1.25}
+.ch{display:inline-block;white-space:pre}
+.chalk{font-family:Klee;color:var(--chalk);filter:url(#chalkTex)}
+.cy{color:var(--chalk-y)} .cp{color:var(--chalk-p)}
+.dela{font-family:Dela;color:var(--ink);letter-spacing:.01em}
+.biz{font-family:BIZ;font-weight:700;color:var(--ink)}
+.num{font-family:Lond}
+.dust{position:absolute;inset:0;pointer-events:none}
+.dust i{position:absolute;width:5px;height:5px;border-radius:50%;background:#f3f0e6}
+/* board */
+#board{background:
+  radial-gradient(ellipse 60% 50% at 28% 38%,rgba(255,255,255,.055),transparent 70%),
+  radial-gradient(ellipse 45% 40% at 78% 72%,rgba(255,255,255,.04),transparent 70%),
+  radial-gradient(ellipse 120% 90% at 50% 50%,transparent 55%,rgba(0,0,0,.28)),
+  var(--board)}
+.cl{fill:none;stroke:var(--chalk);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;filter:url(#chalkTex)}
+.cl.thin{stroke-width:4}
+.cl.y{stroke:var(--chalk-y)} .cl.p{stroke:var(--chalk-p)}
+.gl{fill:none;stroke:#1d1d1d;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;filter:url(#graphite)}
+.rp{fill:none;stroke:var(--red);stroke-width:5;stroke-linecap:round;filter:url(#rough)}
+/* pink */
+.pinkbg{position:absolute;inset:0;background:var(--pink)}
+.card{position:absolute;background:var(--paper);box-shadow:0 2px 0 rgba(0,0,0,.08),0 18px 40px -18px rgba(80,20,30,.45)}
+.tape{position:absolute;width:150px;height:38px;background:rgba(255,248,214,.78);top:-18px;left:50%;margin-left:-75px;transform:rotate(-3deg);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.sticky{position:absolute;background:#fff6c8;padding:14px 18px 12px;box-shadow:0 10px 18px -10px rgba(60,20,20,.5);font-family:BIZ;font-weight:700;color:var(--ink);font-size:22px;line-height:1.35;white-space:nowrap}
+.sticky b{font-family:Lond;font-weight:400;font-size:44px;color:var(--red);display:block;line-height:1}
+/* ui */
+#hint{position:fixed;right:22px;bottom:18px;font:600 14px/1 BIZ,sans-serif;color:rgba(243,240,230,.7);letter-spacing:.08em;transition:opacity .6s;pointer-events:none}
+#notes{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(980px,calc(100% - 32px));background:rgba(20,20,20,.86);color:#f5f2ea;font:500 18px/1.7 BIZ,sans-serif;padding:14px 20px;border-radius:10px;display:none;z-index:10}
+#notes.show{display:block}
+#notes small{display:block;opacity:.6;font-size:13px;letter-spacing:.08em}
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <filter id="chalkTex" filterUnits="userSpaceOnUse" x="-200" y="-200" width="2000" height="1300">
+        <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4" result="n"/>
+        <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -2.4 0 0 0 1.95" result="holes"/>
+        <feComposite in="SourceGraphic" in2="holes" operator="in" result="t"/>
+        <feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="9" result="w"/>
+        <feDisplacementMap in="t" in2="w" scale="3.5" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <filter id="graphite" filterUnits="userSpaceOnUse" x="-200" y="-200" width="2000" height="1300">
+        <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="2" result="n"/>
+        <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -1.6 0 0 0 1.75" result="holes"/>
+        <feComposite in="SourceGraphic" in2="holes" operator="in" result="t"/>
+        <feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="2" seed="5" result="w"/>
+        <feDisplacementMap in="t" in2="w" scale="2.5" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <filter id="rough" filterUnits="userSpaceOnUse" x="-200" y="-200" width="2000" height="1300">
+        <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="11" result="w"/>
+        <feDisplacementMap in="SourceGraphic" in2="w" scale="4" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <pattern id="hatchY" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
+        <line x1="0" y1="0" x2="0" y2="20" stroke="#f2d36b" stroke-width="6"/>
+      </pattern>
+      <pattern id="hatchG" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(-40)">
+        <line x1="0" y1="0" x2="0" y2="14" stroke="#1d1d1d" stroke-width="2.2" opacity=".5"/>
+      </pattern>
+      <filter id="smear" filterUnits="userSpaceOnUse" x="-300" y="-300" width="2200" height="1500"><feGaussianBlur stdDeviation="38"/></filter>
+    </defs>
+  </svg>
+
+  <!-- 黒板（課題の章の地。消した跡が薄く残る） -->
+  <div id="board" class="layer">
+    <svg class="g" viewBox="0 0 1600 900" id="smudge"></svg>
+    <div class="dust" id="motes"></div>
+  </div>
+
+  <!-- 01 勉強しなさい -->
+  <section class="slide" id="s1" data-bg="board">
+    <div class="t chalk" id="s1a" style="left:120px;top:96px;font-size:34px" data-split>受験期のお子さんをもつ、親のみなさんへ。</div>
+    <div id="s1bub" style="position:absolute;left:80px;top:240px;width:1120px;height:400px">
+      <svg width="1120" height="400" style="position:absolute;inset:0;overflow:visible"><path class="cl" id="s1bubPath"/><path class="cl" id="s1tail"/></svg>
+      <div class="t chalk" id="s1big" style="left:78px;top:118px;font-size:142px" data-split>勉強しなさい。</div>
+    </div>
+    <div class="t chalk" id="s1c" style="left:120px;top:250px;font-size:56px;line-height:1.5" data-split>「勉強しなさい」と言っても、<br><span class="cy" style="font-size:96px">スマホを手放せない。</span></div>
+    <svg class="g" viewBox="0 0 1600 900">
+      <defs><clipPath id="s1screen"><rect x="1282" y="256" width="200" height="372" rx="6"/></clipPath></defs>
+      <g id="s1phone">
+        <rect class="cl" id="s1ph" x="1262" y="196" width="240" height="500" rx="36"/>
+        <path class="cl thin" id="s1notch" d="M1352 226 H1412"/>
+        <g clip-path="url(#s1screen)"><g id="s1feed"></g></g>
+      </g>
+    </svg>
+    <div class="dust"></div>
+  </section>
+
+  <!-- 02 上限まで使い切る -->
+  <section class="slide" id="s2" data-bg="board">
+    <div class="t chalk" id="s2t1" style="left:120px;top:84px;font-size:92px" data-split>上限まで、使い切る。</div>
+    <div class="t chalk" id="s2t2" style="left:120px;top:84px;font-size:92px" data-split>その分、勉強が<span class="cp">削られる</span>。</div>
+    <svg class="g" viewBox="0 0 1600 900" id="s2svg">
+      <rect id="s2fill" x="150" y="470" width="433" height="122" fill="url(#hatchY)" filter="url(#chalkTex)"/>
+      <path class="cl" id="s2axis" d="M150 600 H1450"/>
+      <g id="s2ticks"></g>
+      <path class="cl y" id="s2wall" d="M583 405 L585 612"/>
+      <rect class="cl" id="s2study" x="590" y="470" width="426" height="122" rx="4"/>
+      <path class="cl thin" id="s2brk" d="M152 700 v18 H581 v-18"/>
+      <path class="cl thin" id="s2moon" d="M1440 470 a34 34 0 1 0 30 46 a26 26 0 1 1 -30 -46z"/>
+    </svg>
+    <div class="t chalk cy" id="s2lim" style="left:560px;top:352px;font-size:30px" data-split>上限</div>
+    <div class="t chalk cy" id="s2ph" style="left:168px;top:388px;font-size:40px" data-split>スマホ</div>
+    <div class="t chalk cy num" id="s2cnt" style="left:300px;top:352px;font-size:88px;font-family:Lond">0:00</div>
+    <div class="t chalk" id="s2st" style="left:740px;top:500px;font-size:44px" data-split>勉強</div>
+    <div class="t chalk" id="s2bl" style="left:150px;top:736px;font-size:30px" data-split>ここも、勉強できたはずの時間</div>
+    <div class="t chalk" id="s2bed" style="left:1408px;top:546px;font-size:28px" data-split>寝る</div>
+    <div class="dust"></div>
+  </section>
+
+  <!-- 03 同じ上限がずっと -->
+  <section class="slide" id="s3" data-bg="board">
+    <div class="t chalk" id="s3t" style="left:120px;top:84px;font-size:76px" data-split>同じ上限が、ずっと続くと。</div>
+    <svg class="g" viewBox="0 0 1600 900">
+      <path class="cl" id="s3ax" d="M170 250 V700 H1390"/>
+      <path class="cl" id="s3line" d="M170 430 H1330"/>
+      <ellipse class="cl y" id="s3ring" cx="1332" cy="752" rx="86" ry="38"/>
+    </svg>
+    <div class="t chalk" id="s3yl" style="left:190px;top:236px;font-size:26px" data-split>スマホの上限</div>
+    <div class="t chalk" id="s3l1" style="left:1080px;top:376px;font-size:34px" data-split>毎日 2時間</div>
+    <div class="t chalk" id="s3x0" style="left:146px;top:722px;font-size:28px" data-split>今日</div>
+    <div class="t chalk cy" id="s3x1" style="left:1290px;top:732px;font-size:30px" data-split>受験日</div>
+    <div id="s3tally" style="position:absolute;left:196px;top:452px;width:1130px;height:240px"></div>
+    <div id="s3cnt" style="position:absolute;left:1130px;top:72px;text-align:right;width:360px">
+      <div class="t chalk" style="position:relative;font-size:26px" data-split>削られる勉強時間</div>
+      <div class="t chalk cp" style="position:relative;font-size:118px;line-height:1"><span class="num" id="s3n" style="font-family:Lond">0</span><span style="font-size:44px">時間</span></div>
+    </div>
+    <div class="t chalk" id="s3note" style="left:820px;top:790px;font-size:24px;opacity:.85" data-split>例：1日2時間 × 受験まで60日</div>
+    <div class="dust"></div>
+  </section>
+
+  <!-- 04 ゼロ -->
+  <section class="slide" id="s4" data-bg="board">
+    <div class="t chalk" id="s4t" style="left:120px;top:84px;font-size:92px" data-split>じゃあ、ゼロにする？</div>
+    <svg class="g" viewBox="0 0 1600 900">
+      <path class="cl" id="s4ax" d="M170 250 V700 H1390"/>
+      <path class="cl" id="s4p1" d="M170 430 H640"/>
+      <path class="cl" id="s4p2" d="M640 430 L646 520 L641 600 L648 694"/>
+      <path class="cl p" id="s4p3" d="M648 694 H1330"/>
+      <path class="cl p thin" id="s4scr"/>
+      <g id="s4frag"></g>
+    </svg>
+    <div class="t chalk cp num" id="s4zero" style="left:700px;top:596px;font-size:64px;font-family:Lond">0分</div>
+    <div class="t chalk" id="s4s" style="left:120px;top:770px;font-size:64px" data-split>子どもに、<span class="cp">大きなストレス</span>。</div>
+    <div class="dust"></div>
+  </section>
+
+  <!-- 05 どちらも -->
+  <section class="slide" id="s5" data-bg="board">
+    <div class="t chalk" id="s5t" style="left:120px;top:84px;font-size:52px" data-split>今の制限アプリでは、</div>
+    <svg class="g" viewBox="0 0 1600 900">
+      <path class="cl thin" id="s5a1" d="M180 210 V520 H700"/>
+      <path class="cl" id="s5a2" d="M180 330 H690"/>
+      <path class="cl thin" id="s5b1" d="M900 210 V520 H1420"/>
+      <path class="cl" id="s5b2" d="M900 330 H1040 L1046 516 H1410"/>
+      <path class="cl p" id="s5x1" d="M360 250 L540 420 M545 245 L355 425"/>
+      <path class="cl p" id="s5x2" d="M1080 250 L1260 420 M1265 245 L1075 425"/>
+    </svg>
+    <div class="t chalk" id="s5l1" style="left:180px;top:548px;font-size:40px;line-height:1.5" data-split>ずっと同じ上限<br><span style="font-size:30px">→ 勉強時間が削られる</span></div>
+    <div class="t chalk" id="s5l2" style="left:900px;top:548px;font-size:40px;line-height:1.5" data-split>いきなりゼロ<br><span style="font-size:30px">→ 大きなストレス</span></div>
+    <div class="t chalk" id="s5big" style="left:120px;top:716px;font-size:100px" data-split>どちらも、<span class="cy">解決できない</span>。</div>
+    <div class="dust"></div>
+  </section>
+
+  <!-- 06 Slope 登場 -->
+  <section class="slide" id="s6" data-bg="pink">
+    <div class="pinkbg" id="s6flood"></div>
+    <div class="t dela" id="s6a" style="left:120px;top:150px;font-size:50px" data-split>そこで、私たちがつくったのが</div>
+    <div class="t" id="s6b" style="left:124px;top:600px;font-family:Klee;font-size:46px;color:var(--ink)" data-split>すろーぷ</div>
+    <div class="t biz" id="s6c" style="left:124px;top:676px;font-size:34px;line-height:1.6" data-split>テストや受験日に合わせて、<br>スマホを使える時間を、ゆるやかに減らすアプリ。</div>
+    <svg class="g" viewBox="0 0 1600 900"><g id="s6pencil"></g></svg>
+  </section>
+
+  <!-- 07 坂 -->
+  <section class="slide" id="s7" data-bg="pink">
+    <div class="pinkbg"></div>
+    <div class="t dela" id="s7t1" style="left:110px;top:66px;font-size:62px" data-split>受験日に向けて、少しずつ減らす。</div>
+    <div class="t dela" id="s7t2" style="left:110px;top:66px;font-size:62px" data-split>テストが終わったら、ひと息。</div>
+    <div class="t dela" id="s7t3" style="left:110px;top:66px;font-size:62px" data-split>奪わずに、無理なく減らす。</div>
+    <svg class="g" viewBox="0 0 1600 900" id="s7svg">
+      <g id="s7bands"></g>
+      <path class="gl" id="s7ax" d="M170 230 V760 H1430"/>
+      <g id="s7ticks"></g>
+      <path class="gl" id="s7flat" stroke-dasharray="2 16" style="stroke-width:5;opacity:0"/>
+      <path class="gl" id="s7cliff" stroke-dasharray="2 16" style="stroke-width:5;opacity:0"/>
+      <path class="gl" id="s7curve" style="stroke-width:7"/>
+      <g id="s7rings"></g>
+      <g id="s7pencil"></g>
+    </svg>
+    <div id="s7labels"></div>
+    <div class="t biz" id="s7gf" style="left:250px;top:268px;font-size:24px;opacity:0">ずっと同じ</div>
+    <div class="t biz" id="s7gc" style="left:250px;top:720px;font-size:24px;opacity:0">いきなりゼロ</div>
+    <div class="sticky" id="s7k1">テスト、おつかれさま。<b></b></div>
+    <div class="sticky" id="s7k2">次のテストまで、ひと息。<b></b></div>
+  </section>
+
+  <!-- 08 見える -->
+  <section class="slide" id="s8" data-bg="pink">
+    <div class="pinkbg"></div>
+    <div class="t dela" id="s8h1" style="left:110px;top:70px;font-size:56px" data-split>親は、見守る。</div>
+    <div class="t dela" id="s8h2" style="left:850px;top:70px;font-size:56px" data-split>子どもは、気づく。</div>
+    <div class="card" id="s8p" style="left:110px;top:186px;width:650px;height:560px;transform:rotate(-1.6deg)">
+      <div class="tape"></div>
+      <div class="t biz" id="s8pt" style="left:40px;top:34px;font-size:30px">今週のスマホ<span style="font-weight:400;font-size:20px;margin-left:14px">上限に対する割合</span></div>
+      <div class="t biz" id="s8pt2" style="left:40px;top:34px;font-size:30px;opacity:0">次の週<span style="font-weight:400;font-size:20px;margin-left:14px">上限に対する割合</span></div>
+      <svg width="650" height="560" style="position:absolute;inset:0;overflow:visible" id="s8psvg"></svg>
+    </div>
+    <div class="card" id="s8c" style="left:840px;top:186px;width:650px;height:560px;transform:rotate(1.4deg)">
+      <div class="tape" style="transform:rotate(2deg)"></div>
+      <div class="t biz" style="left:40px;top:34px;font-size:30px">今日つかった時間</div>
+      <div class="t num" style="left:36px;top:86px;font-size:230px;line-height:1;color:var(--ink)"><span id="s8n">0</span><span style="font-size:110px">%</span></div>
+      <svg width="650" height="560" style="position:absolute;inset:0;overflow:visible" id="s8csvg"></svg>
+      <div class="t biz" style="left:40px;top:476px;font-size:24px;font-weight:400">上限まで あと <b id="s8r" style="font-weight:700">100</b>%</div>
+    </div>
+    <div class="t dela" id="s8cap" style="left:0;width:1600px;text-align:center;top:786px;font-size:44px" data-split>使いすぎに気づいて、勉強へ。その変化を、親も。</div>
+  </section>
+
+  <!-- 09 締め -->
+  <section class="slide" id="s9" data-bg="pink">
+    <div class="pinkbg"></div>
+    <div class="t dela" id="s9a" style="left:110px;top:96px;font-size:52px" data-split>スマホを、急に取り上げるのではなく、</div>
+    <svg class="g" viewBox="0 0 1600 900"><path class="gl" id="s9curve" style="stroke-width:8"/><g id="s9pencil"></g></svg>
+    <div id="s9word"></div>
+    <div class="t biz" id="s9b" style="left:110px;top:640px;font-size:34px;line-height:1.7" data-split>親子どちらのストレスも減らしながら、<br>自然と勉強に向かえる毎日へ。</div>
+    <div class="t" id="s9c" style="left:110px;top:790px;font-family:Klee;font-size:36px;color:var(--ink)" data-split>ご清聴ありがとうございました。</div>
+    <svg id="s9icon" width="170" height="170" viewBox="0 0 170 170" style="position:absolute;left:1330px;top:110px;overflow:visible"></svg>
+  </section>
+
+  <!-- 黒板消し（課題の章の場面転換） -->
+  <svg class="g" viewBox="0 0 1600 900" id="over" style="pointer-events:none"><g id="smear"></g><g id="eraser" style="visibility:hidden"><g class="rot">
+    <rect x="-150" y="-62" width="300" height="70" rx="12" fill="#c8b083"/>
+    <rect x="-150" y="-62" width="300" height="16" rx="8" fill="#dcc89e"/>
+    <rect x="-146" y="6" width="292" height="56" rx="5" fill="#3b3937"/>
+    <path d="M-140 20 H140 M-140 34 H140 M-140 48 H140" stroke="#575350" stroke-width="3"/>
+  </g></g></svg>
+</div>
+<div id="hint">→ で進む</div>
+<div id="notes"><small id="notesN"></small><span id="notesT"></span></div>
+
+<!--GSAP--><script src="node_modules/gsap/dist/gsap.min.js"></script><!--/GSAP-->
+<script>
+document.fonts.ready.then(() => {
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const NS = "http://www.w3.org/2000/svg";
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let seeking = false;
+
+// ---------- 乱数（毎回同じ形になるように種つき） ----------
+function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+
+// ---------- 手描きの線 ----------
+function catmull(pts, closed) {
+  let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+  const n = pts.length, P = i => pts[closed ? (i + n) % n : Math.max(0, Math.min(n - 1, i))];
+  for (let i = 0; i < (closed ? n : n - 1); i++) {
+    const p0 = P(i - 1), p1 = P(i), p2 = P(i + 1), p3 = P(i + 2);
+    d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+  }
+  return d;
+}
+// 手で描いた輪（始点と終点が少しずれて重なる）
+function roughRing(cx, cy, rx, ry, seed, turns = 1.12, start = -2.2) {
+  const r = rng(seed), pts = [], N = 22;
+  for (let i = 0; i <= N * turns; i++) {
+    const a = start + (i / N) * Math.PI * 2, k = 1 + (r() - .5) * .06 + i / N * .03;
+    pts.push([cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]);
+  }
+  return catmull(pts, false);
+}
+function lenOf(p) { return p.getTotalLength(); }
+function prepDraw(p) { const L = lenOf(p) + 2; p.style.strokeDasharray = `${L} ${L}`; p.style.strokeDashoffset = L; return L; }
+// 線を引く（道具なし）
+function draw(tl, p, dur, at, ease = "power1.inOut") {
+  const L = prepDraw(p);
+  tl.fromTo(p, { strokeDashoffset: L }, { strokeDashoffset: 0, duration: dur, ease }, at);
+}
+// 道具（鉛筆・チョーク）で線を引く。道具の先が線の端について動く
+function drawWith(tl, p, tool, dur, at, ease = "none", wob = 2) {
+  const L = prepDraw(p), o = { q: 0 };
+  tl.fromTo(o, { q: 0 }, { q: 1, duration: dur, ease, onUpdate() {
+    const l = o.q * (L - 2); p.style.strokeDashoffset = L - l;
+    const pt = p.getPointAtLength(l);
+    gsap.set(tool.pos, { x: pt.x, y: pt.y });
+    gsap.set(tool.hand, { rotation: Math.sin(o.q * 60) * wob, svgOrigin: "0 0" });
+  } }, at);
+}
+
+// ---------- 文字を1字ずつに ----------
+function split(el) {
+  const walk = node => {
+    [...node.childNodes].forEach(c => {
+      if (c.nodeType === 3) {
+        const f = document.createDocumentFragment();
+        [...c.textContent].forEach(ch => { const s = document.createElement("span"); s.className = "ch"; s.textContent = ch; f.appendChild(s); });
+        c.replaceWith(f);
+      } else if (c.nodeType === 1 && c.tagName !== "BR") walk(c);
+    });
+  };
+  walk(el);
+  return $$(".ch", el);
+}
+$$("[data-split]").forEach(split);
+const chars = el => $$(".ch", typeof el === "string" ? $(el) : el);
+
+// ---------- 道具 ----------
+function pencilSVG(L, label = "", dir = "left", lx = null, fs = 42) {
+  const body = `
+    <polygon points="0,0 21,-6.5 21,6.5" fill="#262626"/>
+    <path d="M21,-6.5 L74,-22 L74,22 L21,6.5Z" fill="#eac27e"/>
+    <path d="M21,-6.5 L74,-22 L74,-13 L21,-2.5Z" fill="#f6d9a3"/>
+    <path d="M21,2.5 L74,13 L74,22 L21,6.5Z" fill="#d4a862"/>
+    <rect x="72" y="-22" width="${L - 72}" height="44" fill="#1d6b4a"/>
+    <path d="M74,-22 Q64,-16.5 74,-11 Q64,-5.5 74,0 Q64,5.5 74,11 Q64,16.5 74,22Z" fill="#1d6b4a"/>
+    <rect x="76" y="-22" width="${L - 76}" height="10" fill="#2b8660"/>
+    <rect x="76" y="10" width="${L - 76}" height="12" fill="#145238"/>
+    <rect x="${L - 7}" y="-22" width="9" height="44" rx="2" fill="#0f3d2b"/>`;
+  if (dir === "left") return `<g>${body}${label ? `<text x="96" y="15" font-family="Lond" font-size="42" fill="#111" letter-spacing="3">${label}</text>` : ""}</g>`;
+  return `<g><g transform="scale(-1,1)">${body}</g>${label ? `<text x="${lx ?? -L + 34}" y="${fs * .36}" font-family="Lond" font-size="${fs}" fill="#111" letter-spacing="3">${label}</text>` : ""}</g>`;
+}
+function chalkSVG() {
+  return `<g class="pA"><rect x="0" y="-11" width="52" height="22" rx="7" fill="#f5f2ea" filter="url(#chalkTex)"/></g>
+          <g class="pB"><rect x="50" y="-11" width="76" height="22" rx="7" fill="#f5f2ea" filter="url(#chalkTex)"/><rect x="52" y="3" width="72" height="7" rx="3" fill="#d8d3c6" opacity=".7"/></g>`;
+}
+// 道具を置く: amb（待機中のゆれ）> pos（位置）> rot（向き・大きさ）> hand（書くときの手のゆれ）
+function tool(host, inner, { x = 0, y = 0, rot = 0, scale = 1, hidden = true } = {}) {
+  const g = document.createElementNS(NS, "g");
+  g.innerHTML = `<g class="amb"><g class="pos"><g class="rot"><g class="hand">${inner}</g></g></g></g>`;
+  host.appendChild(g);
+  const t = { root: g, amb: $(".amb", g), pos: $(".pos", g), rot: $(".rot", g), hand: $(".hand", g) };
+  gsap.set(t.pos, { x, y }); gsap.set(t.rot, { rotation: rot, scale, svgOrigin: "0 0" });
+  if (hidden) gsap.set(t.root, { autoAlpha: 0 });
+  return t;
+}
+
+// ---------- 文字の出し方 ----------
+// チョークで書く（左から1字ずつ。書いた所から粉が落ちる）
+function write(tl, el, at, per = .075, dur = .16) {
+  const cs = chars(el);
+  gsap.set(cs, { clipPath: "inset(-25% 102% -25% -8%)" });
+  cs.forEach((c, i) => tl.fromTo(c, { clipPath: "inset(-25% 102% -25% -8%)" },
+    { clipPath: "inset(-25% -8% -25% -8%)", duration: dur, ease: "none", onStart: () => dust(c) }, at + i * per));
+  return at + cs.length * per + dur;
+}
+// 切り抜いた文字を置く（上から落ちて、少し傾いて止まる）
+function stamp(tl, el, at, per = .045, seed = 1) {
+  const cs = chars(el), r = rng(seed);
+  cs.forEach((c, i) => {
+    const fr = (r() - .5) * 5;
+    tl.fromTo(c, { opacity: 0, y: -70, rotation: (r() - .5) * 50, scale: 1.35 },
+      { opacity: 1, y: 0, rotation: fr, scale: 1, duration: .5, ease: "back.out(2.2)" }, at + i * per);
+  });
+  gsap.set(cs, { opacity: 0 });
+  return at + cs.length * per + .5;
+}
+// 坂を滑り降りて消える
+function slideOff(tl, els, at, stg = .025) {
+  tl.to(els, { x: 220, y: 90, rotation: 6, opacity: 0, duration: .45, ease: "power2.in", stagger: stg }, at);
+}
+function fade(tl, els, at, dur = .4, from = { opacity: 0, y: 14 }) {
+  tl.fromTo(els, from, { opacity: 1, y: 0, x: 0, duration: dur, ease: "power2.out" }, at);
+  gsap.set(els, { opacity: 0 });
+}
+
+// ---------- チョークの粉 ----------
+const stage = $("#stage");
+function stagePt(el) {
+  const s = stage.getBoundingClientRect(), r = el.getBoundingClientRect(), k = s.width / 1600;
+  return { x: (r.left - s.left) / k, y: (r.top - s.top) / k, w: r.width / k, h: r.height / k };
+}
+function dust(el) {
+  if (seeking || reduce) return;
+  const slide = el.closest(".slide"), layer = slide && $(".dust", slide);
+  if (!layer || slide.dataset.bg !== "board") return;
+  const p = stagePt(el);
+  for (let i = 0; i < 3; i++) {
+    const d = document.createElement("i");
+    layer.appendChild(d);
+    const x = p.x + p.w * (.3 + Math.random() * .7), y = p.y + p.h * (.4 + Math.random() * .5);
+    gsap.fromTo(d, { x, y, opacity: .8, scale: .5 + Math.random() },
+      { x: x + (Math.random() - .5) * 40, y: y + 50 + Math.random() * 80, opacity: 0, duration: .9 + Math.random() * .8, ease: "power1.in", onComplete: () => d.remove() });
+  }
+}
+
+// ---------- アプリと同じ計算式（src/server/plan/daily-limits.ts の C10） ----------
+// B(d) = S − (S − G)·u²、テスト中は維持、テスト後は rᵢ = 0.8(1 − u_end²) だけ前のピークへ戻して次のテストへ直線、最後のテストのあとは通常上限
+function slopeLimits({ S = 120, G = 20, usual = 120, tests = [[28, 30], [56, 58], [84, 86]], days = 92 } = {}) {
+  const D = tests[tests.length - 1][0];
+  const u = d => Math.min(1, Math.max(0, d / D));
+  const B = d => S - (S - G) * u(d) ** 2;
+  const Q = tests.map((t, i) => i === tests.length - 1 ? G : B(t[0]));
+  const R = []; let P = S;
+  tests.forEach((t, i) => {
+    if (i === tests.length - 1) return;
+    const r = Math.min(.8, Math.max(0, .8 * (1 - u(t[1]) ** 2)));
+    R[i] = Q[i] + r * (P - Q[i]); P = R[i];
+  });
+  const v = [];
+  for (let d = 0; d <= days; d++) {
+    let x;
+    if (d < tests[0][0]) x = B(d);
+    else if (d > tests[tests.length - 1][1]) x = usual;
+    else {
+      for (let i = 0; i < tests.length; i++) {
+        const [s, e] = tests[i];
+        if (d >= s && d <= e) { x = Q[i]; break; }
+        if (i < tests.length - 1 && d > e && d < tests[i + 1][0]) {
+          const a = e + 1, b = tests[i + 1][0];
+          x = R[i] + (Q[i + 1] - R[i]) * ((d - a) / (b - a)); break;
+        }
+      }
+    }
+    v.push(Math.floor(x));
+  }
+  return { v, tests, Q: Q.map(Math.floor), R: R.map(Math.floor) };
+}
+
+// =====================================================================
+// 場面ごとのタイムライン。b0, b1 … は「→ を押して止まる所」
+// =====================================================================
+const slides = [];
+function slide(id, enter, build, notes) {
+  const el = $("#" + id), tl = gsap.timeline({ paused: true });
+  let n = 0;
+  const beat = () => tl.addLabel("b" + n++);
+  const amb = build(tl, el, beat) || (() => {});
+  slides.push({ id, el, tl, enter, beats: n, notes, amb, bg: el.dataset.bg });
+}
+
+// ---- 黒板の地: 前に消した跡 ----
+(() => {
+  const sv = $("#smudge"), r = rng(77);
+  let s = "";
+  for (let i = 0; i < 7; i++) {
+    const cx = r() * 1600, cy = r() * 900, w = 300 + r() * 500;
+    s += `<path d="M${cx - w / 2} ${cy} q${w / 4} ${-60 - r() * 60} ${w / 2} 0 t${w / 2} 0" fill="none" stroke="#fff" stroke-opacity=".05" stroke-width="${90 + r() * 70}" stroke-linecap="round" filter="url(#smear)"/>`;
+  }
+  sv.innerHTML = s;
+  // 空気中のチョークの粉（ゆっくり漂う）
+  const m = $("#motes");
+  for (let i = 0; i < 14; i++) {
+    const d = document.createElement("i"); m.appendChild(d);
+    gsap.set(d, { x: r() * 1600, y: r() * 900, opacity: .12 + r() * .18, scale: .4 + r() * .6 });
+    if (!reduce) gsap.to(d, { x: `+=${(r() - .5) * 180}`, y: `+=${60 + r() * 90}`, duration: 9 + r() * 8, repeat: -1, yoyo: true, ease: "sine.inOut" });
+  }
+})();
+
+// ---- 01 ----
+slide("s1", "first", (tl, el, beat) => {
+  const bub = $("#s1bubPath"), tail = $("#s1tail");
+  bub.setAttribute("d", roughRing(560, 190, 545, 168, 3));
+  tail.setAttribute("d", "M920 340 C 960 372, 1000 392, 1062 400 C 1010 378, 990 360, 980 330");
+  // スマホの中の流れていく画面
+  const feed = $("#s1feed"), r = rng(5); let y = 262, h = "";
+  for (let k = 0; k < 2; k++) for (let i = 0; i < 6; i++) {
+    const hh = 70 + r() * 70;
+    h += `<rect class="cl thin" x="1294" y="${y}" width="176" height="${hh}" rx="6" style="opacity:.55"/>`;
+    h += `<path class="cl thin" d="M1306 ${y + hh - 18} h${60 + r() * 90}" style="opacity:.55"/>`;
+    y += hh + 16;
+  }
+  feed.innerHTML = h;
+  const feedH = (y - 262) / 2;
+  gsap.set(["#s1phone"], { opacity: 0 });
+  gsap.set("#s1c", { opacity: 1 });
+  // b0
+  let t = write(tl, "#s1a", .1, .045);
+  t = write(tl, "#s1big", t + .1, .17, .24);
+  draw(tl, bub, .9, t - .3, "power2.inOut");
+  draw(tl, tail, .3, t + .5);
+  beat();
+  // b1: スマホを描く → 言葉がスマホに当たって、はね返されて落ちる
+  tl.set("#s1phone", { opacity: 1 }, ">");
+  draw(tl, $("#s1ph"), .8, ">");
+  draw(tl, $("#s1notch"), .2, ">-.1");
+  tl.fromTo("#s1feed", { opacity: 0 }, { opacity: 1, duration: .3 }, "<");
+  tl.to("#s1bub", { x: 120, duration: .35, ease: "power3.in" }, ">+.1");
+  tl.to("#s1phone", { x: 14, duration: .06, yoyo: true, repeat: 3, ease: "none" }, ">");
+  tl.to("#s1bub", { x: -230, y: 250, rotation: -6, scale: .46, transformOrigin: "50% 50%", duration: .9, ease: "bounce.out" }, "<");
+  tl.to("#s1a", { opacity: 0, duration: .3 }, "<");
+  write(tl, "#s1c", tl.duration() - .35, .06);
+  beat();
+  return () => gsap.fromTo("#s1feed", { y: 0 }, { y: -feedH, duration: 14, ease: "none", repeat: -1 });
+}, ["受験期のお子さんを持つ親の方、", "「勉強しなさい」と言ってもスマホを手放せない…という悩み、ありますよね。"]);
+
+// ---- 02 ----
+slide("s2", "erase", (tl, el, beat) => {
+  const tk = $("#s2ticks"), X = h => 150 + (h - 17) * (1300 / 6);
+  let s = "";
+  for (let h = 17; h <= 23; h++) s += `<path class="cl thin" d="M${X(h)} 588 V614"/><text x="${X(h)}" y="660" text-anchor="middle" font-family="Klee" font-size="28" fill="#f3f0e6" filter="url(#chalkTex)">${h}:00</text>`;
+  tk.innerHTML = s;
+  gsap.set([tk, "#s2fill", "#s2cnt", "#s2t2"], { opacity: 0 });
+  gsap.set("#s2fill", { scaleX: 0, transformOrigin: "0% 50%", opacity: 1 });
+  // b0
+  let t = write(tl, "#s2t1", .05, .07);
+  draw(tl, $("#s2axis"), .7, .2);
+  tl.to(tk, { opacity: 1, duration: .4 }, .7);
+  draw(tl, $("#s2wall"), .35, 1.0);
+  write(tl, "#s2lim", 1.2);
+  write(tl, "#s2ph", 1.4);
+  tl.to("#s2cnt", { opacity: 1, duration: .2 }, 1.6);
+  const c = { m: 0 };
+  tl.fromTo(c, { m: 0 }, { m: 120, duration: 1.9, ease: "power1.in", onUpdate() { const m = Math.round(c.m); $("#s2cnt").textContent = `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; } }, 1.6);
+  tl.to("#s2fill", { scaleX: 1, duration: 1.9, ease: "power1.in" }, 1.6);
+  tl.to(["#s2wall", "#s2lim"], { x: 10, duration: .07, yoyo: true, repeat: 3 }, 3.5);
+  beat();
+  // b1: そのあとに勉強。でも寝る時間で切れる。見出しを書き直す
+  const b1 = tl.duration();
+  draw(tl, $("#s2study"), .8, b1);
+  write(tl, "#s2st", b1 + .5);
+  draw(tl, $("#s2moon"), .5, b1 + .7);
+  write(tl, "#s2bed", b1 + 1);
+  draw(tl, $("#s2brk"), .5, b1 + 1.1);
+  write(tl, "#s2bl", b1 + 1.4, .05);
+  tl.to("#s2t1", { clipPath: "inset(0 0 0 100%)", duration: .5, ease: "power1.in" }, b1 + 1.6);
+  tl.set("#s2t2", { opacity: 1 }, b1 + 2.1);
+  write(tl, "#s2t2", b1 + 2.1, .08);
+  beat();
+}, ["スマホの利用時間を制限しても、子供は許された時間いっぱいまでスマホを使い切ってから勉強に取り組むことが多いのではないでしょうか。", "その結果、利用可能時間の分だけ勉強時間が削られているのです。"]);
+
+// ---- 03 ----
+slide("s3", "erase", (tl, el, beat) => {
+  const box = $("#s3tally");
+  for (let i = 0; i < 24; i++) {
+    const d = document.createElement("div");
+    d.className = "t chalk"; d.style.cssText = `left:${(i % 12) * 94}px;top:${Math.floor(i / 12) * 112}px;font-size:66px;transform:rotate(${(i * 37 % 9) - 4}deg)`;
+    d.innerHTML = `<span class="ch">正</span>`; box.appendChild(d);
+  }
+  const chalk = tool($("#s3").querySelector("svg"), chalkSVG(), { rot: -38 });
+  gsap.set("#s3cnt", { opacity: 0 });
+  let t = write(tl, "#s3t", .05, .06);
+  draw(tl, $("#s3ax"), .7, .2);
+  write(tl, "#s3yl", .6); write(tl, "#s3x0", .7);
+  write(tl, "#s3x1", .9); draw(tl, $("#s3ring"), .6, 1.1);
+  tl.set(chalk.root, { autoAlpha: 1 }, 1.2);
+  tl.fromTo(chalk.pos, { x: 120, y: 330 }, { x: 170, y: 430, duration: .3, ease: "power2.out" }, 1.2);
+  drawWith(tl, $("#s3line"), chalk, 2.2, 1.5, "none", 1.5);
+  write(tl, "#s3l1", 2.6);
+  tl.to(chalk.pos, { x: 1500, y: 300, duration: .5, ease: "power2.in" }, 3.75);
+  tl.set(chalk.root, { autoAlpha: 0 }, 4.25);
+  beat();
+  // b1: 線の下に「正」を書きためる
+  const b1 = tl.duration();
+  tl.to("#s3cnt", { opacity: 1, duration: .3 }, b1);
+  const cs = chars(box);
+  cs.forEach(c => gsap.set(c, { clipPath: "inset(-25% 102% -25% -8%)" }));
+  cs.forEach((c, i) => tl.fromTo(c, { clipPath: "inset(-25% 102% -25% -8%)" }, { clipPath: "inset(-25% -8% -25% -8%)", duration: .14, ease: "none", onStart: () => dust(c) }, b1 + .2 + i * .1));
+  const n = { v: 0 };
+  tl.fromTo(n, { v: 0 }, { v: 120, duration: 24 * .1 + .1, ease: "none", onUpdate() { $("#s3n").textContent = Math.round(n.v); } }, b1 + .2);
+  tl.fromTo("#s3n", { scale: 1 }, { scale: 1.12, duration: .15, yoyo: true, repeat: 1, transformOrigin: "100% 80%" }, ">");
+  write(tl, "#s3note", b1 + 2.6, .03);
+  beat();
+}, ["利用可能時間がずっと同じままなら、", "テストや受験日までの勉強時間は、その分だけ失われ続けます。"]);
+
+// ---- 04 ----
+slide("s4", "erase", (tl, el, beat) => {
+  const svg = $("#s4").querySelector("svg");
+  const chalk = tool(svg, chalkSVG(), { rot: -38 });
+  // ぐしゃぐしゃの線（ストレス）
+  const r = rng(12), pts = [];
+  for (let i = 0; i < 46; i++) { const a = i * 1.9 + r(), rr = 40 + r() * 110; pts.push([1010 + Math.cos(a) * rr * 1.5, 470 + Math.sin(a) * rr * .8]); }
+  $("#s4scr").setAttribute("d", catmull(pts, false));
+  // 折れたチョークのかけら
+  let f = ""; for (let i = 0; i < 7; i++) f += `<circle cx="640" cy="430" r="${3 + (i % 3) * 2}" fill="#f3f0e6" filter="url(#chalkTex)"/>`;
+  $("#s4frag").innerHTML = f;
+  const frags = $$("#s4frag circle"); gsap.set(frags, { opacity: 0 });
+  gsap.set("#s4zero", { opacity: 0 });
+  write(tl, "#s4t", .05, .08);
+  draw(tl, $("#s4ax"), .6, .2);
+  tl.set(chalk.root, { autoAlpha: 1 }, .7);
+  tl.fromTo(chalk.pos, { x: 120, y: 330 }, { x: 170, y: 430, duration: .3, ease: "power2.out" }, .7);
+  drawWith(tl, $("#s4p1"), chalk, 1.1, 1.0, "power1.in");
+  // ポキッ: 先が折れて飛び、残りは崖を落ちる
+  const pB = $(".pB", chalk.root), pA = $(".pA", chalk.root);
+  tl.to(el, { x: 10, duration: .05, yoyo: true, repeat: 5, ease: "none" }, 2.1);
+  tl.to(pB, { x: 140, y: -170, rotation: 160, svgOrigin: "88 0", duration: .5, ease: "power2.out" }, 2.1);
+  tl.to(pB, { y: 900, duration: .8, ease: "power2.in" }, 2.6);
+  tl.set(pB, { autoAlpha: 0 }, 3.4);
+  frags.forEach((c, i) => tl.fromTo(c, { opacity: 1, x: 0, y: 0 }, { x: (i - 3) * 30, y: -40 - i * 12, opacity: 0, duration: .7, ease: "power2.out" }, 2.1));
+  drawWith(tl, $("#s4p2"), chalk, .35, 2.25, "power3.in", 0);
+  tl.to(chalk.rot, { rotation: -100, duration: .3, ease: "bounce.out" }, 2.6);
+  draw(tl, $("#s4p3"), .7, 2.7, "power2.out");
+  tl.to("#s4zero", { opacity: 1, duration: .2 }, 3.1);
+  tl.fromTo("#s4zero", { scale: 1.6 }, { scale: 1, duration: .5, ease: "back.out(3)" }, 3.1);
+  beat();
+  const b1 = tl.duration();
+  draw(tl, $("#s4scr"), 1.1, b1, "power1.in");
+  write(tl, "#s4s", b1 + .6, .07);
+  beat();
+  return () => reduce ? null : gsap.to("#s4scr", { x: 3, y: -2, rotation: .6, transformOrigin: "50% 50%", duration: .09, repeat: -1, yoyo: true, ease: "steps(1)" });
+}, ["だからといって利用時間を0にすると、", "子供に大きなストレスがかかります。"]);
+
+// ---- 05 ----
+slide("s5", "erase", (tl, el, beat) => {
+  write(tl, "#s5t", .05, .06);
+  draw(tl, $("#s5a1"), .5, .3); draw(tl, $("#s5a2"), .8, .7);
+  write(tl, "#s5l1", 1.0, .05);
+  draw(tl, $("#s5b1"), .5, .5); draw(tl, $("#s5b2"), .9, .9);
+  write(tl, "#s5l2", 1.3, .05);
+  draw(tl, $("#s5x1"), .4, 2.2, "power2.in"); draw(tl, $("#s5x2"), .4, 2.45, "power2.in");
+  beat();
+  const b1 = tl.duration();
+  write(tl, "#s5big", b1, .09, .2);
+  beat();
+}, ["今の制限アプリでは、", "この両方を解決できないと、私たちは考えました。"]);
+
+// ---- 06 鉛筆が通ったあとが、坂の形でピンクに変わる ----
+slide("s6", "overlay", (tl, el, beat) => {
+  const p = tool($("#s6pencil"), pencilSVG(380, "SLOPE", "right"), { x: -120, y: 470, scale: 3.6, hidden: false });
+  const edge = x => `polygon(-900px 0px, ${x + 235}px 0px, ${x - 215}px 900px, -900px 900px)`;
+  tl.fromTo(p.pos, { x: -120 }, { x: 1480, duration: 1.7, ease: "power3.inOut" }, 0);
+  tl.fromTo("#s6flood", { clipPath: edge(-120) }, { clipPath: edge(1480), duration: 1.7, ease: "power3.inOut" }, 0);
+  tl.to("#s6flood", { clipPath: edge(2400), duration: .4, ease: "power2.out" }, 1.7);
+  tl.fromTo(p.hand, { rotation: 0 }, { rotation: -4, svgOrigin: "0 0", duration: .25, yoyo: true, repeat: 1, ease: "sine.inOut" }, 1.55);
+  let t = stamp(tl, "#s6a", 1.5, .04, 6);
+  write(tl, "#s6b", 2.0, .1);
+  fade(tl, "#s6c", 2.3, .6);
+  beat();
+  return () => reduce ? null : gsap.to(p.amb, { y: -6, duration: 1.8, repeat: -1, yoyo: true, ease: "sine.inOut" });
+}, ["そこで私たちが開発したのが、Slope（すろーぷ）です。"]);
+
+// ---- 07 坂（アプリと同じ式で描く） ----
+let curveInfo;
+slide("s7", "cut", (tl, el, beat) => {
+  const data = slopeLimits(), X = d => 170 + d * (1230 / 92), Y = m => 760 - m * (440 / 120);
+  curveInfo = data;
+  const svg = $("#s7svg");
+  // テスト期間の帯と目盛り
+  $("#s7bands").innerHTML = data.tests.map(([s, e]) => `<rect x="${X(s)}" y="236" width="${X(e + 1) - X(s)}" height="522" fill="url(#hatchG)"/>`).join("");
+  $("#s7ticks").innerHTML = `<path class="gl" d="M160 ${Y(120)} H180 M160 ${Y(20)} H180" style="stroke-width:3"/>`;
+  const lab = $("#s7labels");
+  const names = ["中間テスト", "期末テスト", "受験日"];
+  lab.innerHTML =
+    `<div class="t biz" id="s7y1" style="left:40px;top:${Y(120) - 18}px;font-size:26px">2時間</div>` +
+    `<div class="t biz" id="s7y2" style="left:52px;top:${Y(20) - 18}px;font-size:26px">20分</div>` +
+    data.tests.map(([s, e], i) => `<div class="t biz s7tn" style="left:${X(s) - 90 + (X(e + 1) - X(s)) / 2}px;width:180px;text-align:center;top:${i === 2 ? 784 : 788}px;font-size:${i === 2 ? 34 : 26}px">${names[i]}</div>`).join("") +
+    `<div class="t biz" id="s7after" style="left:${X(87) + 22}px;top:${Y(20) - 70}px;font-size:22px;font-weight:400;line-height:1.35">受験が終わったら<br>元どおり</div>`;
+  $("#s7rings").innerHTML = data.tests.map(([s, e], i) => `<path class="rp" d="${roughRing(X(s) + (X(e + 1) - X(s)) / 2, i === 2 ? 808 : 806, i === 2 ? 108 : 96, i === 2 ? 36 : 30, 20 + i)}"/>`).join("");
+  const rings = $$("#s7rings path");
+  const pts = data.v.map((m, d) => [X(d), Y(m)]);
+  const curve = $("#s7curve");
+  curve.setAttribute("d", "M" + pts.map(p => p.map(n => n.toFixed(1)).join(" ")).join(" L"));
+  $("#s7flat").setAttribute("d", `M${X(0)} ${Y(120)} H${X(86)}`);
+  $("#s7cliff").setAttribute("d", `M${X(0)} ${Y(120)} H${X(4)} V${Y(0) - 4} H${X(86)}`);
+  gsap.set(["#s7flat", "#s7cliff"], { opacity: 0 });
+  gsap.set($$(".t", lab), { opacity: 0 });
+  gsap.set(["#s7bands", "#s7ticks"], { opacity: 0 });
+  // 付箋（回復した分を式から出す）
+  const rec = data.tests.slice(0, -1).map(([s, e], i) => ({ x: X(e + 1), y: Y(data.v[e + 1]), plus: data.v[e + 1] - data.v[e] }));
+  [["#s7k1", 0], ["#s7k2", 1]].forEach(([id, i]) => {
+    const k = $(id); $("b", k).textContent = `+${rec[i].plus}分`;
+    k.style.left = rec[i].x + (i ? 6 : 10) + "px"; k.style.top = rec[i].y + (i ? -196 : 230) + "px";
+    gsap.set(k, { opacity: 0, rotation: i ? 3 : -4 });
+  });
+  const pen = tool($("#s7pencil"), pencilSVG(330), { rot: -42 });
+
+  // b0
+  let t = stamp(tl, "#s7t1", 0, .035, 7);
+  draw(tl, $("#s7ax"), .7, .2);
+  tl.to(["#s7bands", "#s7ticks"], { opacity: 1, duration: .5 }, .6);
+  tl.to(["#s7y1", "#s7y2", ...$$(".s7tn")], { opacity: 1, duration: .4, stagger: .08 }, .7);
+  tl.set(pen.root, { autoAlpha: 1 }, .6);
+  tl.fromTo(pen.pos, { x: 1700, y: -260 }, { x: X(0), y: Y(120), duration: .8, ease: "power3.out" }, .6);
+  const D0 = 1.5, DUR = 4.6;
+  drawWith(tl, curve, pen, DUR, D0, "none", 2.4);
+  // 道具の先がテスト日を通るときに、赤ペンで丸をつける
+  const total = lenOf(curve);
+  const lengthAtX = x => { let lo = 0, hi = total; for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2; curve.getPointAtLength(m).x < x ? lo = m : hi = m; } return lo; };
+  data.tests.forEach(([s], i) => {
+    const at = D0 + DUR * lengthAtX(X(s)) / total;
+    draw(tl, rings[i], .45, at, "power2.out");
+  });
+  tl.to("#s7after", { opacity: 1, duration: .4 }, D0 + DUR - .3);
+  tl.to(pen.pos, { x: "+=110", y: "-=70", duration: .5, ease: "power2.out" }, D0 + DUR);
+  beat();
+  // b1: テスト明けの回復に付箋
+  const b1 = tl.duration();
+  slideOff(tl, chars("#s7t1"), b1);
+  stamp(tl, "#s7t2", b1 + .35, .035, 8);
+  tl.fromTo("#s7k1", { opacity: 0, y: -40, rotation: -14 }, { opacity: 1, y: 0, rotation: -4, duration: .55, ease: "back.out(2)" }, b1 + .5);
+  tl.fromTo("#s7k2", { opacity: 0, y: -40, rotation: 12 }, { opacity: 1, y: 0, rotation: 3, duration: .55, ease: "back.out(2)" }, b1 + .8);
+  beat();
+  // b2: いきなりゼロ・ずっと同じ を薄く重ねて比べる
+  const b2 = tl.duration();
+  tl.to(["#s7k1", "#s7k2"], { opacity: 0, y: 20, duration: .3 }, b2);
+  slideOff(tl, chars("#s7t2"), b2);
+  stamp(tl, "#s7t3", b2 + .35, .035, 9);
+  const fl = $("#s7flat"), cf = $("#s7cliff");
+  tl.set([fl, cf], { opacity: .55 }, b2 + .3);
+  tl.fromTo(fl, { strokeDashoffset: 1300 }, { strokeDashoffset: 0, duration: .9, ease: "power1.inOut" }, b2 + .3);
+  tl.fromTo(cf, { strokeDashoffset: 1800 }, { strokeDashoffset: 0, duration: .9, ease: "power1.inOut" }, b2 + .45);
+  tl.to(["#s7gf", "#s7gc"], { opacity: .8, duration: .4 }, b2 + .9);
+  tl.to(curve, { strokeWidth: 11, duration: .4, ease: "power2.out" }, b2 + 1.2);
+  tl.to(pen.pos, { x: "-=30", y: "+=24", duration: .25, yoyo: true, repeat: 1, ease: "sine.inOut" }, b2 + 1.2);
+  beat();
+  return () => reduce ? null : gsap.to(pen.amb, { y: -7, duration: 1.6, repeat: -1, yoyo: true, ease: "sine.inOut" });
+}, ["テストや受験日に合わせて、スマホの利用可能時間を段階的に減らしていきます。", "テストが終わると利用時間が少し回復するので、", "娯楽を完全に奪わず、無理のないペースで次のテストへ向けて減らせます。"]);
+
+// ---- 08 見える（使った時間＝伸びる鉛筆。アプリと同じ） ----
+slide("s8", "slide", (tl, el, beat) => {
+  const week1 = [96, 100, 88, 100, 82, 74, 70], week2 = [68, 61, 64, 52, 47, 44, 40], days = "月火水木金土日";
+  const ps = $("#s8psvg"), x0 = 96, MAX = 470, sc = .58;
+  let h = "";
+  const rows = [];
+  for (let i = 0; i < 7; i++) {
+    const y = 128 + i * 58;
+    h += `<text x="40" y="${y + 11}" font-family="BIZ" font-weight="700" font-size="26" fill="#171717">${days[i]}</text>`;
+    h += `<clipPath id="s8cp${i}"><rect x="${x0}" y="${y - 20}" width="${MAX + 40}" height="40"/></clipPath><g clip-path="url(#s8cp${i})"><g class="row" id="s8row${i}"></g></g>`;
+  }
+  h += `<path d="M${x0 + MAX} 98 V${128 + 6 * 58 + 26}" stroke="#c3161c" stroke-width="3" stroke-dasharray="6 7" filter="url(#rough)"/><text x="${x0 + MAX}" y="${128 + 6 * 58 + 56}" text-anchor="middle" font-family="BIZ" font-weight="700" font-size="20" fill="#c3161c">上限</text>`;
+  ps.innerHTML = h;
+  for (let i = 0; i < 7; i++) rows.push(tool($("#s8row" + i), pencilSVG(MAX / sc + 60, "", "right"), { x: x0, y: 128 + i * 58, scale: sc, hidden: false }));
+  // 子どもの鉛筆
+  const cs = $("#s8csvg"), cx0 = 40, CMAX = 560, csc = 1.05;
+  cs.innerHTML = `<clipPath id="s8cc"><rect x="${cx0}" y="372" width="${CMAX + 30}" height="64"/></clipPath><g clip-path="url(#s8cc)"><g id="s8crow"></g></g>
+    <path d="M${cx0} 448 H${cx0 + CMAX}" stroke="#171717" stroke-width="3" filter="url(#rough)"/><path d="M${cx0 + CMAX} 366 V456" stroke="#c3161c" stroke-width="3" stroke-dasharray="6 7"/>`;
+  const cp = tool($("#s8crow"), pencilSVG(CMAX / csc + 60, "", "right"), { x: cx0, y: 404, scale: csc, hidden: false });
+
+  gsap.set(["#s8p", "#s8c"], { opacity: 0 });
+  // b0: 親の画面
+  stamp(tl, "#s8h1", 0, .05, 10);
+  tl.fromTo("#s8p", { opacity: 0, x: -200, y: -90, rotation: -8 }, { opacity: 1, x: 0, y: 0, rotation: -1.6, duration: .7, ease: "power3.out" }, .15);
+  rows.forEach((r, i) => tl.fromTo(r.pos, { x: x0 }, { x: x0 + MAX * week1[i] / 100, duration: .9, ease: "power2.inOut" }, .7 + i * .09));
+  beat();
+  // b1: 子どもの画面（使った割合を数え上げる）
+  const b1 = tl.duration();
+  stamp(tl, "#s8h2", b1, .05, 11);
+  tl.fromTo("#s8c", { opacity: 0, x: -200, y: -90, rotation: -6 }, { opacity: 1, x: 0, y: 0, rotation: 1.4, duration: .7, ease: "power3.out" }, b1 + .15);
+  const n = { v: 0 };
+  tl.fromTo(n, { v: 0 }, { v: 46, duration: 1.6, ease: "power2.inOut", onUpdate() { const v = Math.round(n.v); $("#s8n").textContent = v; $("#s8r").textContent = 100 - v; } }, b1 + .8);
+  tl.fromTo(cp.pos, { x: cx0 }, { x: cx0 + CMAX * .46, duration: 1.6, ease: "power2.inOut" }, b1 + .8);
+  beat();
+  // b2: 次の週。親の画面の鉛筆が短くなっていく
+  const b2 = tl.duration();
+  tl.to("#s8pt", { opacity: 0, duration: .2 }, b2);
+  tl.to("#s8pt2", { opacity: 1, duration: .3 }, b2 + .2);
+  rows.forEach((r, i) => tl.to(r.pos, { x: x0 + MAX * week2[i] / 100, duration: .8, ease: "power2.inOut" }, b2 + .2 + i * .08));
+  stamp(tl, "#s8cap", b2 + .6, .03, 12);
+  beat();
+}, ["親は子供の利用状況を確認でき、", "子供自身も、自分の利用割合を見られます。", "使いすぎを意識しながら、勉強へ自然に移っていく。その変化を、親も確認できます。"]);
+
+// ---- 09 締め: 最後の坂に沿って文字が滑り降りる ----
+slide("s9", "slide", (tl, el, beat) => {
+  const cv = $("#s9curve"), pts = [];
+  for (let x = -40; x <= 1680; x += 20) { const u = Math.max(0, Math.min(1, (x + 40) / 1720)); pts.push([x, 330 + 430 * u * u]); }
+  cv.setAttribute("d", catmull(pts, false));
+  const pen = tool($("#s9pencil"), pencilSVG(330), { rot: -42 });
+  // 文字を坂の上に置く
+  const word = $("#s9word"), txt = "Slopeで、少しずつ。";
+  word.innerHTML = [...txt].map(c => `<span class="t dela" style="font-size:${/[A-Za-z]/.test(c) ? 150 : 132}px;left:0;top:0;line-height:1">${c}</span>`).join("");
+  const sp = $$("span", word), total = lenOf(cv);
+  let s = 250; const target = [];
+  sp.forEach(e => { const w = e.offsetWidth * (/[、。]/.test(e.textContent) ? .7 : .96); target.push(s + w / 2); s += w; });
+  const place = (e, sl) => {
+    const a = cv.getPointAtLength(Math.max(0, sl - 8)), b = cv.getPointAtLength(Math.min(total, sl + 8)), m = cv.getPointAtLength(sl);
+    const ang = Math.atan2(b.y - a.y, b.x - a.x);
+    const bx = m.x + Math.sin(ang) * 30, by = m.y - Math.cos(ang) * 30;
+    gsap.set(e, { x: bx - e.offsetWidth / 2, y: by - e.offsetHeight, rotation: ang * 180 / Math.PI, transformOrigin: "50% 100%" });
+  };
+  gsap.set(sp, { opacity: 0 });
+  let t = stamp(tl, "#s9a", 0, .035, 13);
+  tl.set(pen.root, { autoAlpha: 1 }, .3);
+  drawWith(tl, cv, pen, 2.2, .3, "power1.in", 2);
+  sp.forEach((e, i) => {
+    const o = { s: 0 };
+    tl.fromTo(o, { s: 60 }, { s: target[i], duration: 1.1, ease: "power3.out", onUpdate: () => place(e, o.s) }, 1.5 + i * .08);
+    tl.fromTo(e, { opacity: 0 }, { opacity: 1, duration: .2 }, 1.5 + i * .08);
+  });
+  beat();
+  const b1 = tl.duration();
+  // アイコン
+  $("#s9icon").innerHTML = `<defs><clipPath id="icc"><rect x="0" y="0" width="170" height="170" rx="40"/></clipPath></defs><rect x="0" y="0" width="170" height="170" rx="40" fill="#f7838b"/><g clip-path="url(#icc)"><g transform="translate(168 85) scale(1.25)">${pencilSVG(200, "SLOPE", "right", -136, 40)}</g></g><rect x="1.5" y="1.5" width="167" height="167" rx="39" fill="none" stroke="#171717" stroke-width="3"/>`;
+  gsap.set("#s9icon", { opacity: 0 });
+  fade(tl, "#s9b", b1, .6);
+  tl.fromTo("#s9icon", { opacity: 0, y: -160, rotation: -30 }, { opacity: 1, y: 0, rotation: 6, duration: .8, ease: "bounce.out" }, b1 + .3);
+  write(tl, "#s9c", b1 + .8, .06);
+  beat();
+  return () => reduce ? null : gsap.to("#s9icon", { rotation: 2, duration: 2.4, repeat: -1, yoyo: true, ease: "sine.inOut" });
+}, ["スマホを急に取り上げるのではなく、Slopeで少しずつ。", "親子双方のストレスを減らしながら、自然と勉強に向かえる環境をつくります。ご清聴ありがとうございました。"]);
+
+// =====================================================================
+// 進め方: → で次の演出が動いて止まる。動いている途中の → は、その場面の終わりまで飛ばす。← はひとつ前の止まった所へ
+// =====================================================================
+let cur = 0, beatIx = -1, anim = null, trans = null, ambKill = null, under = null;
+function seekTo(s, label) { seeking = true; s.tl.seek(label, false); seeking = false; }
+function setBg(s) { document.documentElement.style.background = document.body.style.background = s.bg === "pink" ? "#f7838b" : "#23362c"; }
+function show(i) {
+  const s = slides[i];
+  gsap.set(s.el, { x: 0, y: 0, rotation: 0, opacity: 1, clipPath: "none" });
+  s.el.classList.add("on"); setBg(s);
+}
+function hide(i) { slides[i].el.classList.remove("on"); $$(".dust i", slides[i].el).forEach(d => d.remove()); }
+function startAmb() { if (ambKill) ambKill.kill?.(); const r = slides[cur].amb(); ambKill = r || null; }
+function playTo(label) {
+  const s = slides[cur];
+  if (reduce) { seekTo(s, label); return; }
+  anim = s.tl.tweenTo(label, { onComplete: () => { anim = null; } });
+}
+function busy() { return !!((trans && trans.progress() < 1) || (anim && anim.progress() < 1)); }
+function finish() {
+  if (trans) { const t = trans; trans = null; t.progress(1); }
+  if (anim) { anim.kill(); anim = null; seekTo(slides[cur], "b" + beatIx); }
+  if (under != null) { hide(under); under = null; }
+}
+function updateNotes() {
+  const s = slides[cur];
+  $("#notesN").textContent = `${cur + 1} / ${slides.length}　・　${Math.max(0, beatIx) + 1} / ${s.beats}`;
+  $("#notesT").textContent = beatIx < 0 ? "（→ で始める）" : s.notes[beatIx] || "";
+}
+function next() {
+  $("#hint").style.opacity = 0;
+  if (busy()) { finish(); return; }
+  const s = slides[cur];
+  if (beatIx < s.beats - 1) { beatIx++; playTo("b" + beatIx); updateNotes(); return; }
+  if (cur >= slides.length - 1) return;
+  const from = cur, to = cur + 1, B = slides[to];
+  cur = to; beatIx = 0; seekTo(B, 0);
+  startAmb(); updateNotes();
+  if (reduce || B.enter === "cut") { hide(from); show(to); playTo("b0"); return; }
+  if (B.enter === "overlay") { show(to); under = from; slides[from].el.classList.add("on");
+    trans = gsap.timeline({ onComplete: () => { if (under != null) { hide(under); under = null; } } });
+    trans.add(() => playTo("b0")); trans.to({}, { duration: 2.1 }); return; }
+  if (B.enter === "slide") {
+    trans = gsap.timeline();
+    trans.to(slides[from].el, { x: 320, y: 140, rotation: 4, opacity: 0, duration: .55, ease: "power2.in" });
+    trans.add(() => { hide(from); show(to); playTo("b0"); });
+    return;
+  }
+  // erase: 黒板消しで左から消す（消した跡がうっすら残る）
+  show(to); slides[from].el.classList.add("on"); slides[from].el.style.zIndex = 2; under = from;
+  const er = $("#eraser"), sm = $("#smear");
+  const path = document.createElementNS(NS, "path");
+  path.setAttribute("d", "M-160 250 C 300 160, 500 760, 900 480 S 1500 260, 1780 640");
+  path.setAttribute("fill", "none"); path.setAttribute("stroke", "#fff"); path.setAttribute("stroke-opacity", ".07");
+  path.setAttribute("stroke-width", "190"); path.setAttribute("stroke-linecap", "round"); path.setAttribute("filter", "url(#chalkTex)");
+  sm.appendChild(path);
+  const L = prepDraw(path), o = { q: 0 };
+  trans = gsap.timeline({ onComplete: () => { slides[from].el.style.zIndex = ""; if (under != null) { hide(under); under = null; } } });
+  trans.set(er, { visibility: "visible" });
+  trans.to(o, { q: 1, duration: 1.0, ease: "power1.inOut", onUpdate() {
+    const pt = path.getPointAtLength(o.q * (L - 2)); path.style.strokeDashoffset = L - o.q * (L - 2);
+    gsap.set(er, { x: pt.x, y: pt.y }); gsap.set($(".rot", er), { rotation: Math.sin(o.q * 26) * 9, svgOrigin: "0 0" });
+    slides[from].el.style.clipPath = `inset(0 0 0 ${Math.max(0, pt.x / 16 + 3)}%)`;
+  } });
+  trans.set(er, { visibility: "hidden" });
+  trans.to(path, { opacity: 0, duration: 2.5, ease: "power1.in", onComplete: () => path.remove() }, ">");
+  trans.add(() => playTo("b0"), .55);
+}
+function prev() {
+  finish();
+  const s = slides[cur];
+  if (beatIx > 0) { beatIx--; seekTo(s, "b" + beatIx); updateNotes(); return; }
+  if (cur === 0) { beatIx = -1; seekTo(s, 0); updateNotes(); return; }
+  hide(cur); seekTo(s, 0);
+  cur--; const P = slides[cur]; show(cur); beatIx = P.beats - 1; seekTo(P, "b" + beatIx); startAmb(); updateNotes();
+}
+addEventListener("keydown", e => {
+  if (["ArrowRight", "ArrowDown", " ", "Enter", "PageDown"].includes(e.key)) { e.preventDefault(); next(); }
+  else if (["ArrowLeft", "ArrowUp", "Backspace", "PageUp"].includes(e.key)) { e.preventDefault(); prev(); }
+  else if (e.key === "f" || e.key === "F") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+  else if (e.key === "n" || e.key === "N") { $("#notes").classList.toggle("show"); }
+  else if (e.key === "Home") { while (cur > 0 || beatIx > -1) prev(); }
+});
+stage.addEventListener("click", next);
+function fit() { stage.style.setProperty("--k", Math.min(innerWidth / 1600, innerHeight / 900)); }
+addEventListener("resize", fit); fit();
+show(0); seekTo(slides[0], 0); startAmb(); updateNotes();
+// 確認用（撮影スクリプトから使う）
+window.__deck = { next, prev, state: () => ({ cur, beatIx, busy: !!busy() }), finish };
+document.title = "ready";
+});
+</script>
+</body>
+</html>

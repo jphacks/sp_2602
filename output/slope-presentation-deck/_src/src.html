@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slope</title>
+<style>
+/*FONTS*/
+@font-face{font-family:Head;src:url(fonts/NotoSansJP.ttf);font-weight:100 900}
+@font-face{font-family:Body;src:url(fonts/BIZUDPGothic-Bold.ttf);font-weight:700}
+@font-face{font-family:Body;src:url(fonts/BIZUDPGothic-Regular.ttf);font-weight:400}
+@font-face{font-family:Num;src:url(fonts/LondrinaSolid-Black.ttf)}
+/*/FONTS*/
+:root{--paper:#ffffff;--ink:#161616;--pink:#f7838b;--green:#1d6b4a;--wood:#eac27e;--gray:#8a8a8a;--line:#d9d9d9}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#fff}
+#stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform:translate(-50%,-50%) scale(var(--k,1));overflow:hidden;background:var(--paper);color:var(--ink);font-family:Body}
+.slide{position:absolute;inset:0;visibility:hidden}
+.slide.on{visibility:visible}
+.abs{position:absolute}
+.lead{font:700 28px/1.4 Body;color:var(--green);letter-spacing:.02em}
+.h{font:900 104px/1.28 Head;letter-spacing:.01em;margin:0}
+.h2{font:900 72px/1.3 Head;letter-spacing:.01em;margin:0}
+.body{font:400 26px/1.7 Body}
+.line{display:block;overflow:hidden;padding-bottom:.06em}
+.line>span{display:inline-block}
+.page{position:absolute;right:56px;bottom:40px;font:700 20px Body;letter-spacing:.08em}
+.mark{background:linear-gradient(transparent 62%,var(--pink) 62% 92%,transparent 92%)}
+svg.full{position:absolute;inset:0;width:1600px;height:900px;overflow:visible}
+#hint{position:fixed;right:22px;bottom:18px;font:700 14px/1 Body,sans-serif;color:#9a9a9a;letter-spacing:.08em;transition:opacity .6s;pointer-events:none}
+#notes{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(980px,calc(100% - 32px));background:#000d;color:#f5f2ea;font:400 18px/1.7 Body,sans-serif;padding:14px 20px;border-radius:10px;display:none;z-index:9}
+#notes.show{display:block}
+</style>
+</head>
+<body>
+<div id="stage">
+  <!-- ページをまたいで形を変える、ピンクの「坂」の帯 -->
+  <svg class="full" viewBox="0 0 1600 900"><path id="band" fill="none" stroke="#f7838b" stroke-linecap="butt"/></svg>
+
+  <!-- 01 導入 -->
+  <section class="slide" id="s1">
+    <div class="abs lead" style="left:110px;top:118px"><span class="line"><span>受験期のお子さんをもつ、親のみなさんへ</span></span></div>
+    <h1 class="abs h" style="left:104px;top:226px">
+      <span class="line" style="margin-left:-.5em"><span>「勉強しなさい」と</span></span>
+      <span class="line"><span>言っても、</span></span>
+      <span class="line"><span>スマホを<span class="mark">手放せない</span>。</span></span>
+    </h1>
+    <div class="abs" id="s1logo" style="left:110px;top:760px;display:flex;align-items:center;gap:20px">
+      <svg width="64" height="64" viewBox="0 0 170 170" id="icon"></svg>
+      <div><div style="font:900 30px Head;letter-spacing:.04em">Slope</div><div style="font:400 20px Body;color:#555">受験日に合わせて、スマホの時間を少しずつ減らすアプリ</div></div>
+    </div>
+    <div class="page">01</div>
+  </section>
+
+  <!-- 02 課題: 使い切ってから勉強 -->
+  <section class="slide" id="s2">
+    <div class="abs lead" style="left:110px;top:96px"><span class="line"><span>利用時間を制限しても、</span></span></div>
+    <h2 class="abs h2" style="left:104px;top:146px">
+      <span class="line"><span>上限まで使い切ってから、</span></span>
+      <span class="line"><span>勉強する。</span></span>
+    </h2>
+    <!-- 図: ある日の夕方 -->
+    <div class="abs" style="left:110px;top:414px;width:1380px;height:230px" id="s2chart">
+      <div class="abs body" style="left:0;top:-48px;font-weight:700;font-size:22px;color:#555" id="s2cap">ある日の夕方（例：上限 2時間）</div>
+      <svg width="1380" height="230" style="position:absolute;inset:0;overflow:visible" id="s2svg"></svg>
+    </div>
+    <div class="abs" id="s2claim" style="left:110px;top:718px">
+      <div class="body" style="font-weight:700;font-size:30px">その結果、使える時間の分だけ</div>
+      <div style="font:900 104px/1.05 Head;margin-top:6px">勉強が<span style="color:var(--pink)">削られる。</span></div>
+    </div>
+    <div class="page">02</div>
+  </section>
+</div>
+<div id="veil" style="position:fixed;inset:0;background:#fff;z-index:20"></div>
+<div id="hint">→ で進む</div>
+<div id="notes"></div>
+
+<!--GSAP--><script src="node_modules/gsap/dist/gsap.min.js"></script><!--/GSAP-->
+<script>
+document.fonts.ready.then(async () => {
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+gsap.defaults({ ease: "power3.out", duration: .7 });
+
+// ---------- アイコン（アプリのアイコンと同じ構成: ピンク地・緑の鉛筆・黒の SLOPE） ----------
+function pencil(L) {
+  return `<g transform="scale(-1,1)"><polygon points="0,0 21,-6.5 21,6.5" fill="#262626"/>
+    <path d="M21,-6.5 L74,-22 L74,22 L21,6.5Z" fill="#eac27e"/>
+    <rect x="72" y="-22" width="${L - 72}" height="44" fill="#1d6b4a"/>
+    <path d="M74,-22 Q64,-16.5 74,-11 Q64,-5.5 74,0 Q64,5.5 74,11 Q64,16.5 74,22Z" fill="#1d6b4a"/></g>`;
+}
+$("#icon").innerHTML = `<defs><clipPath id="icc"><rect width="170" height="170" rx="40"/></clipPath></defs><rect width="170" height="170" rx="40" fill="#f7838b"/>
+  <g clip-path="url(#icc)"><g transform="translate(168 85) scale(1.25)">${pencil(200)}<text x="-136" y="14" font-family="Num" font-size="40" fill="#111">SLOPE</text></g></g>`;
+
+// ---------- 坂の帯（太い線。両端と2つの制御点で形を決め、ページごとに形を変える） ----------
+const band = $("#band"), B = { x0: 0, y0: 0, x1: 0, y1: 0, x2: 0, y2: 0, x3: 0, y3: 0, w: 0, draw: 1 };
+const BANDS = {
+  // 01: 右上から右下へ下る坂（はじめはゆるく、あとで急になる。Slope の上限の曲線と同じ形）
+  s1: { x0: 640, y0: -320, x1: 1150, y1: -260, x2: 1380, y2: 420, x3: 1760, y3: 980, w: 300 },
+  // 02: 下に寝かせて、結論の文字の下に敷く
+  s2: { x0: 1180, y0: 1120, x1: 1380, y1: 900, x2: 1560, y2: 760, x3: 1900, y3: 640, w: 240 },
+};
+let bandLen = 3000;
+function drawBand() {
+  band.setAttribute("d", `M${B.x0} ${B.y0} C${B.x1} ${B.y1} ${B.x2} ${B.y2} ${B.x3} ${B.y3}`);
+  band.setAttribute("stroke-width", B.w);
+  band.style.strokeDasharray = `${bandLen} ${bandLen}`;
+  band.style.strokeDashoffset = bandLen * (1 - B.draw);
+}
+
+// ---------- 文字の出し方: 行ごとに下からせり上がる（マスクの中で動くだけ） ----------
+function rise(tl, lines, at, stg = .09) {
+  tl.fromTo(lines, { yPercent: 105 }, { yPercent: 0, duration: .75, stagger: stg }, at);
+}
+function fade(tl, el, at, dur = .5) { tl.fromTo(el, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: dur }, at); }
+
+// ---------- ページ ----------
+const slides = [];
+function slide(id, build, notes) {
+  const el = $("#" + id), tl = gsap.timeline({ paused: true });
+  const labels = [];
+  build(tl, el, () => { labels.push("b" + labels.length); tl.addLabel(labels.at(-1)); });
+  slides.push({ el, tl, labels, notes });
+}
+const inner = el => $$(".line>span", el);
+
+// 01
+slide("s1", (tl, el, beat) => {
+  tl.fromTo(B, { ...BANDS.s1, draw: 0 }, { draw: 1, duration: 1.1, ease: "power2.inOut", onUpdate: drawBand, immediateRender: false }, 0);
+  rise(tl, inner($(".lead", el)), .2);
+  rise(tl, inner($("h1", el)), .35, .12);
+  tl.fromTo($(".mark", el), { backgroundSize: "0% 100%" }, { backgroundSize: "100% 100%", duration: .6, ease: "power2.inOut" }, 1.05);
+  fade(tl, "#s1logo", 1.1);
+  fade(tl, $(".page", el), 1.2);
+  beat();
+}, ["受験期のお子さんを持つ親の方、「勉強しなさい」と言ってもスマホを手放せない…という悩み、ありますよね。"]);
+
+// 02
+slide("s2", (tl, el, beat) => {
+  // 図: 17:00〜23:00 の帯グラフ
+  const W = 1380, X = h => (h - 17) * (W / 6), svg = $("#s2svg");
+  let s = "";
+  for (let h = 17; h <= 23; h++) s += `<line x1="${X(h)}" y1="150" x2="${X(h)}" y2="162" stroke="#161616" stroke-width="2"/><text x="${X(h)}" y="196" text-anchor="middle" font-family="Body" font-weight="700" font-size="22" fill="#161616">${h}:00</text>`;
+  s += `<line id="s2axis" x1="0" y1="150" x2="${W}" y2="150" stroke="#161616" stroke-width="3"/>
+    <rect id="s2phone" x="0" y="40" width="${X(19)}" height="100" fill="#f7838b"/>
+    <text id="s2phT" x="24" y="104" font-family="Body" font-weight="700" font-size="30" fill="#161616">スマホ 2時間</text>
+    <rect id="s2study" x="${X(19)}" y="40" width="${X(21.5) - X(19)}" height="100" fill="#1d6b4a"/>
+    <text id="s2stT" x="${X(19) + 24}" y="104" font-family="Body" font-weight="700" font-size="30" fill="#fff">勉強</text>
+    <rect id="s2bed" x="${X(22.5)}" y="40" width="${X(23) - X(22.5)}" height="100" fill="#e5e5e5"/>
+    <text id="s2bdT" x="${X(22.75)}" y="104" text-anchor="middle" font-family="Body" font-weight="700" font-size="24" fill="#555">寝る</text>
+    <g id="s2lim"><line x1="${X(19)}" y1="-6" x2="${X(19)}" y2="150" stroke="#161616" stroke-width="3" stroke-dasharray="8 7"/>
+      <rect x="${X(19) - 44}" y="-46" width="88" height="36" rx="18" fill="#161616"/><text x="${X(19)}" y="-21" text-anchor="middle" font-family="Body" font-weight="700" font-size="20" fill="#fff">上限</text></g>
+    <g id="s2brk"><path d="M2 214 V228 H${X(19) - 2} V214" fill="none" stroke="#1d6b4a" stroke-width="3"/>
+      <text x="${X(19) / 2}" y="262" text-anchor="middle" font-family="Body" font-weight="700" font-size="24" fill="#1d6b4a">この2時間ぶん、勉強が減る</text></g>`;
+  svg.innerHTML = s;
+  const fromBand = { ...BANDS.s1, draw: 1 };
+  tl.fromTo(B, fromBand, { ...BANDS.s2, draw: 1, duration: 1.0, ease: "power2.inOut", onUpdate: drawBand, immediateRender: false }, 0);
+  rise(tl, inner($(".lead", el)), .15);
+  rise(tl, inner($("h2", el)), .25, .1);
+  fade(tl, "#s2cap", .6);
+  tl.fromTo("#s2axis", { scaleX: 0, transformOrigin: "0 0" }, { scaleX: 1, duration: .6, ease: "power2.inOut" }, .6);
+  tl.fromTo($$("#s2svg > line:not(#s2axis), #s2svg > text:not([id])"), { opacity: 0 }, { opacity: 1, duration: .3, stagger: .02 }, .8);
+  // スマホが上限まで伸びる → 上限の線が出る → そのあとに勉強
+  tl.fromTo("#s2phone", { scaleX: 0, transformOrigin: "0 0" }, { scaleX: 1, duration: 1.0, ease: "power2.inOut" }, 1.0);
+  fade(tl, "#s2phT", 1.5, .3);
+  tl.fromTo("#s2lim", { opacity: 0, y: -14 }, { opacity: 1, y: 0, duration: .4, ease: "back.out(2)" }, 1.9);
+  tl.fromTo("#s2study", { scaleX: 0, transformOrigin: "0 0" }, { scaleX: 1, duration: .8, ease: "power2.inOut" }, 2.1);
+  fade(tl, "#s2stT", 2.5, .3);
+  tl.fromTo(["#s2bed", "#s2bdT"], { opacity: 0 }, { opacity: 1, duration: .3 }, 2.7);
+  gsap.set(["#s2claim", "#s2brk"], { opacity: 0 });
+  beat();
+  // b1: 結論
+  const t = tl.duration();
+  tl.fromTo("#s2brk", { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: .45 }, t);
+  tl.fromTo("#s2claim", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: .6 }, t + .3);
+  beat();
+}, ["スマホの利用時間を制限しても、子供は許された時間いっぱいまでスマホを使い切ってから勉強に取り組むことが多いのではないでしょうか。", "その結果、利用可能時間の分だけ勉強時間が削られているのです。"]);
+
+// ---------- 進め方: → で次の演出が動いて止まる。← はひとつ前の止まった所へ ----------
+let cur = 0, ix = -1, anim = null;
+const seekTo = (s, l) => s.tl.seek(l, false);
+const busy = () => !!(anim && anim.progress() < 1);
+function show(i) { slides.forEach((s, k) => s.el.classList.toggle("on", k === i)); }
+function note() { const s = slides[cur]; $("#notes").textContent = ix < 0 ? "（→ で始める）" : `${cur + 1}/${slides.length}　${s.notes[ix] || ""}`; }
+function next() {
+  $("#hint").style.opacity = 0;
+  if (busy()) { anim.kill(); anim = null; seekTo(slides[cur], slides[cur].labels[ix]); return; }
+  let s = slides[cur];
+  if (ix < s.labels.length - 1) ix++;
+  else if (cur < slides.length - 1) { cur++; ix = 0; s = slides[cur]; seekTo(s, 0); show(cur); }
+  else return;
+  if (reduce) seekTo(s, s.labels[ix]); else anim = s.tl.tweenTo(s.labels[ix], { ease: "none" });
+  note();
+}
+function prev() {
+  if (anim) { anim.kill(); anim = null; }
+  if (ix > 0) { ix--; seekTo(slides[cur], slides[cur].labels[ix]); }
+  else if (cur > 0) { seekTo(slides[cur], 0); cur--; ix = slides[cur].labels.length - 1; show(cur); seekTo(slides[cur], slides[cur].labels[ix]); }
+  else { ix = -1; seekTo(slides[0], 0); }
+  note();
+}
+addEventListener("keydown", e => {
+  if (["ArrowRight", "ArrowDown", " ", "Enter", "PageDown"].includes(e.key)) { e.preventDefault(); next(); }
+  else if (["ArrowLeft", "ArrowUp", "Backspace", "PageUp"].includes(e.key)) { e.preventDefault(); prev(); }
+  else if (e.key === "f" || e.key === "F") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  else if (e.key === "n" || e.key === "N") $("#notes").classList.toggle("show");
+});
+$("#stage").addEventListener("click", next);
+const fit = () => $("#stage").style.setProperty("--k", Math.min(innerWidth / 1600, innerHeight / 900));
+addEventListener("resize", fit); fit();
+Object.assign(B, BANDS.s1, { draw: 0 }); drawBand();
+// 白い幕の裏で全ページを一度描いておく（初めて大きな文字を描くときの引っかかりを、本番中に起こさないため）
+const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+for (let i = 0; i < slides.length; i++) { show(i); seekTo(slides[i], slides[i].labels.at(-1)); await frame(); }
+for (let i = slides.length - 1; i >= 0; i--) seekTo(slides[i], 0);
+Object.assign(B, BANDS.s1, { draw: 0 }); drawBand();
+show(0); seekTo(slides[0], 0); note();
+await frame(); $("#veil").remove();
+window.__deck = { next, prev, state: () => ({ cur, beatIx: ix, busy: busy() }) };
+document.title = "ready";
+});
+</script>
+</body>
+</html>
